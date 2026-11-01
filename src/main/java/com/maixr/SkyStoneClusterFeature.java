@@ -242,24 +242,32 @@ public class SkyStoneClusterFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * 矿种候选（见类 javadoc 矿池表）。顺序无意义（按权重随机挑）。
+     *
+     * <p><b>★ v8：矿囊肿全部改为「粗矿块」</b>（{@code raw_*_block} / {@code block_raw_*}），
+     * 不再放 {@code *_ore}。粗矿块没有深板岩变体，故 {@code deepslateOre} 统一为 null，
+     * 放置时会自动回落到粗矿块本身（见 {@code PooledOre} 使用处）。</p>
+     *
+     * <p>唯一例外：<b>钻石没有粗矿块形态</b>（原版未提供 {@code raw_diamond_block}），
+     * 保留 {@code diamond_ore} —— 否则该稀有矿种只能整条剔除。</p>
      */
     private static final OreEntry[] ORE_CANDIDATES = {
-            new OreEntry(mc("iron_ore"), mc("deepslate_iron_ore"), 20),
-            new OreEntry(mc("copper_ore"), mc("deepslate_copper_ore"), 20),
-            new OreEntry(mc("gold_ore"), mc("deepslate_gold_ore"), 8),
+            new OreEntry(mc("raw_iron_block"), null, 20),
+            new OreEntry(mc("raw_copper_block"), null, 20),
+            new OreEntry(mc("raw_gold_block"), null, 8),
+            // ★ 无粗矿块形态，保留矿石（见上方 javadoc）
             new OreEntry(mc("diamond_ore"), mc("deepslate_diamond_ore"), 3),
-            new OreEntry(id("create", "zinc_ore"), id("create", "deepslate_zinc_ore"), 8),
-            new OreEntry(id("mekanism", "osmium_ore"), id("mekanism", "deepslate_osmium_ore"), 8),
-            new OreEntry(id("mekanism", "lead_ore"), id("mekanism", "deepslate_lead_ore"), 8),
-            new OreEntry(id("mekanism", "tin_ore"), id("mekanism", "deepslate_tin_ore"), 8),
-            new OreEntry(id("mekanism", "uranium_ore"), id("mekanism", "deepslate_uranium_ore"), 4),
-            new OreEntry(id("mekanism_extras", "naquadah_ore"), null, 4),
-            new OreEntry(id("mekmm", "silver_ore"), null, 8),
-            new OreEntry(id("neoecoae", "tungsten_ore"), null, 8),
-            new OreEntry(id("neoecoae", "aluminum_ore"), null, 8),
-            new OreEntry(id("pasterdream", "titanium_ore"), null, 8),
-            new OreEntry(id("anvilcraft", "titanium_ore"), null, 8),
-            new OreEntry(id("anvilcraft", "tungsten_ore"), null, 8),
+            new OreEntry(id("create", "raw_zinc_block"), null, 8),
+            new OreEntry(id("mekanism", "block_raw_osmium"), null, 8),
+            new OreEntry(id("mekanism", "block_raw_lead"), null, 8),
+            new OreEntry(id("mekanism", "block_raw_tin"), null, 8),
+            new OreEntry(id("mekanism", "block_raw_uranium"), null, 4),
+            new OreEntry(id("mekanism_extras", "block_raw_naquadah"), null, 4),
+            new OreEntry(id("mekmm", "block_raw_silver"), null, 8),
+            new OreEntry(id("neoecoae", "raw_tungsten_block"), null, 8),
+            new OreEntry(id("neoecoae", "raw_aluminum_block"), null, 8),
+            new OreEntry(id("pasterdream", "raw_titanium_block"), null, 8),
+            new OreEntry(id("anvilcraft", "raw_titanium_block"), null, 8),
+            new OreEntry(id("anvilcraft", "raw_tungsten_block"), null, 8),
             // 剔除 enderio_evolution:crude_steel_block —— 合金产物，非天然矿，无对应矿石
     };
 

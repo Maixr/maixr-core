@@ -56,6 +56,24 @@ public final class SurfaceLakes {
      */
     public static final int ISLAND_CHUNK_DENOMINATOR = 4;
     /**
+     * 主岛（SkyblockBuilder {@code 主岛/main.nbt}）的基准高度。
+     *
+     * <p>低空伴生岛（{@link #lowRing}）与主岛<b>同高度</b>生成在它四周 ——
+     * 玩家从主岛往外看就能看到一圈同高的伴生岛，而不是孤零零悬在绝壁上。</p>
+     */
+    public static final int MAIN_ISLAND_Y = 200;
+    /** 低空伴生岛的数量（绕主岛一圈）。 */
+    public static final int RING_ISLAND_COUNT = 8;
+    /** 低空伴生岛到主岛中心的最近距离（格）。 */
+    private static final int RING_RADIUS_BASE = 80;
+    /** 交替圈层半径增量（偶数序号 +32，形成两圈错落）。 */
+    private static final int RING_RADIUS_STEP = 32;
+    /**
+     * 低空伴生岛的类型分派（直接给定 variant，等价于高空那套百分比：
+     * <40 甘蔗水岛 / <55 梦晶岛 / <67 末地岛 / <78 下界岛 / <89 沙漠岛 / 其余水族馆）。
+     */
+    private static final int[] RING_VARIANTS = {5, 45, 60, 70, 82, 95, 20, 50};
+    /**
      * 程序生成岛（沙漠/水族馆）的净空盒高度。
      * 实际最高点：沙漠沙丘 y+3；水族馆球心 y+2r(r=5)=y+10 + 海带最高 y+12。
      * 取 14 = 再多留 2 格，避免"顶上一格被占"的边界漏判。
@@ -81,6 +99,9 @@ public final class SurfaceLakes {
         ChunkPos cp = chunk.getPos();
         int minX = cp.getMinBlockX();
         int minZ = cp.getMinBlockZ();
+
+        // ★ 低空伴生岛：主岛四周、与主岛同高（不受下面的高空频率门控影响）
+        lowRing(level, chunk);
 
         // ★ 频率门控：每 ISLAND_CHUNK_DENOMINATOR 个区块约 1 座。
         //   用区块坐标的确定性哈希（与下面类型分派的判据互相独立）——
@@ -155,6 +176,79 @@ public final class SurfaceLakes {
                 }
                 return;   // 每区块最多一座
             }
+        }
+    }
+
+    /**
+     * 低空伴生岛：绕主岛（{@link #MAIN_ISLAND_Y}）一圈，与主岛同高度。
+     *
+     * <p>位置完全确定：第 i 座落在角度 {@code i*360/RING_ISLAND_COUNT}、半径
+     * {@code RING_RADIUS_BASE (+RING_RADIUS_STEP 隔一个)} 处，坐标归到所属区块，
+     * 由<b>那个区块</b>的生成调用负责放置（每座只落一次，天然去重）。</p>
+     *
+     * <p>净空只读本区块：岛体占位 {@code 12×12}（NBT）或 {@code (2R+3)²}（程序岛），
+     * 原点从区块内 +2 开始，正好不越界。</p>
+     */
+    private static void lowRing(WorldGenLevel level, ChunkAccess chunk) {
+        ServerLevel server = level.getLevel() instanceof ServerLevel sl ? sl : null;
+        if (server == null) {
+            return;
+        }
+        ChunkPos cp = chunk.getPos();
+        for (int i = 0; i < RING_ISLAND_COUNT; i++) {
+            double angle = Math.toRadians(i * (360.0D / RING_ISLAND_COUNT));
+            int radius = RING_RADIUS_BASE + (i % 2) * RING_RADIUS_STEP;
+            int px = (int) Math.round(Math.cos(angle) * radius);
+            int pz = (int) Math.round(Math.sin(angle) * radius);
+            if (Math.floorDiv(px, 16) != cp.x || Math.floorDiv(pz, 16) != cp.z) {
+                continue;
+            }
+            int variant = RING_VARIANTS[i % RING_VARIANTS.length];
+            RandomSource rnd = RandomSource.create(
+                    level.getSeed() * 131L + i * 7919L + 0x5A17L);
+            String nbt;
+            if (variant < 40) {
+                nbt = "skyblock_water";
+            } else if (variant < 55) {
+                nbt = "skyblock_dream";
+            } else if (variant < 67) {
+                nbt = "skyblock_end";
+            } else if (variant < 78) {
+                nbt = "skyblock_nether";
+            } else {
+                nbt = null;
+            }
+            int need = (nbt != null) ? 12 : R * 2 + 3;
+            int clearH = PROGRAM_ISLAND_HEIGHT;
+            int clearDepth = PROGRAM_ISLAND_DEPTH;
+            StructureTemplate template = null;
+            if (nbt != null) {
+                Optional<StructureTemplate> opt = server.getStructureManager()
+                        .get(ResourceLocation.fromNamespaceAndPath("maixr", nbt));
+                if (opt.isEmpty()) {
+                    return;
+                }
+                template = opt.get();
+                clearH = template.getSize().getY();
+                clearDepth = 0;
+            }
+            int originX = cp.getMinBlockX() + 2;
+            int originZ = cp.getMinBlockZ() + 2;
+            if (MAIN_ISLAND_Y + clearH >= level.getMaxBuildHeight()) {
+                return;
+            }
+            if (!isClearVolume(chunk, originX, MAIN_ISLAND_Y - clearDepth, originZ,
+                    need, need, clearDepth + clearH)) {
+                return;
+            }
+            if (template != null) {
+                placeNbt(level, template, originX, MAIN_ISLAND_Y, originZ, need);
+            } else if (variant < 89) {
+                buildDesert(level, originX + need / 2, MAIN_ISLAND_Y, originZ + need / 2, rnd);
+            } else {
+                buildAquarium(level, originX + need / 2, MAIN_ISLAND_Y, originZ + need / 2, rnd);
+            }
+            return;
         }
     }
 
