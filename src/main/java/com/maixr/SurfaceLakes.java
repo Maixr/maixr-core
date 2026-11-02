@@ -70,11 +70,6 @@ public final class SurfaceLakes {
     /** 交替圈层半径增量（偶数序号 +32，形成两圈错落）。 */
     private static final int RING_RADIUS_STEP = 32;
     /**
-     * 低空伴生岛的类型分派（直接给定 variant，等价于高空那套百分比：
-     * <40 甘蔗水岛 / <55 梦晶岛 / <67 末地岛 / <78 下界岛 / <89 沙漠岛 / 其余水族馆）。
-     */
-    private static final int[] RING_VARIANTS = {5, 45, 60, 70, 82, 95, 20, 50};
-    /**
      * 程序生成岛（沙漠/水族馆）的净空盒高度。
      * 实际最高点：沙漠沙丘 y+3；水族馆球心 y+2r(r=5)=y+10 + 海带最高 y+12。
      * 取 14 = 再多留 2 格，避免"顶上一格被占"的边界漏判。
@@ -243,20 +238,21 @@ public final class SurfaceLakes {
             if (Math.floorDiv(px, 16) != cp.x || Math.floorDiv(pz, 16) != cp.z) {
                 continue;
             }
-            int variant = RING_VARIANTS[i % RING_VARIANTS.length];
             RandomSource rnd = RandomSource.create(
                     level.getSeed() * 131L + i * 7919L + 0x5A17L);
-            String nbt;
-            if (variant < 40) {
-                nbt = "skyblock_water";
-            } else if (variant < 55) {
-                nbt = "skyblock_dream";
-            } else if (variant < 67) {
-                nbt = "skyblock_end";
-            } else if (variant < 78) {
-                nbt = "skyblock_nether";
-            } else {
-                nbt = null;
+            // ★ 低空环岛与高空岛共用同一套权重（普通六型 + cooking/anvi/frame/grt）
+            String nbt = pickWeightedTemplate(rnd);
+            int variant = Math.floorMod(i * 37L + 11L, 100);
+            if (nbt == null) {
+                if (variant < 40) {
+                    nbt = "skyblock_water";
+                } else if (variant < 55) {
+                    nbt = "skyblock_dream";
+                } else if (variant < 67) {
+                    nbt = "skyblock_end";
+                } else if (variant < 78) {
+                    nbt = "skyblock_nether";
+                }
             }
             int need = (nbt != null) ? 12 : R * 2 + 3;
             int clearH = PROGRAM_ISLAND_HEIGHT;
