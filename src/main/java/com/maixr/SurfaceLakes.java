@@ -8,6 +8,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -54,7 +55,7 @@ public final class SurfaceLakes {
      * 1/4，故取 4。门控用区块坐标的确定性哈希，与类型分派
      * （{@code floorMod(x*7+z*11, 100)}）互相独立——被跳过的区块不改变类型归属。</p>
      */
-    public static final int ISLAND_CHUNK_DENOMINATOR = 4;
+    public static final int ISLAND_CHUNK_DENOMINATOR = 6;
     /**
      * 主岛（SkyblockBuilder {@code 主岛/main.nbt}）的基准高度。
      *
@@ -88,6 +89,39 @@ public final class SurfaceLakes {
     /** 程序生成岛（沙漠/水族馆）的半径。 */
     private static final int R = 4;
 
+    /**
+     * 四座新伴生岛模板（数据包 {@code maixr:skyblock_*}）。
+     *
+     * <p>权重基准：普通伴生岛<b>每一种</b>记 1.0（六型合计 6.0）。
+     * 新岛相对权重 cooking 0.8 / anvi 0.4 / frame 0.2 / grt 0.05 ——
+     * 被抽中后落在同一个「每区块最多一座」的位置上，不额外增加密度。</p>
+     */
+    private static final String[] EXTRA_TEMPLATES = {
+            "skyblock_cooking", "skyblock_anvi", "skyblock_frame", "skyblock_grt"};
+    private static final double[] EXTRA_WEIGHTS = {0.8D, 0.4D, 0.2D, 0.05D};
+    /** 普通六型（水/梦/末地/下界/沙漠/水族馆）合计权重：每种 1.0。 */
+    private static final double NORMAL_TOTAL_WEIGHT = 6.0D;
+
+    /** 按权重抽新岛模板；返回 {@code null} 表示走普通六型。 */
+    private static String pickWeightedTemplate(RandomSource rnd) {
+        double total = NORMAL_TOTAL_WEIGHT;
+        for (double w : EXTRA_WEIGHTS) {
+            total += w;
+        }
+        double r = rnd.nextDouble() * total;
+        if (r < NORMAL_TOTAL_WEIGHT) {
+            return null;
+        }
+        r -= NORMAL_TOTAL_WEIGHT;
+        for (int i = 0; i < EXTRA_WEIGHTS.length; i++) {
+            if (r < EXTRA_WEIGHTS[i]) {
+                return EXTRA_TEMPLATES[i];
+            }
+            r -= EXTRA_WEIGHTS[i];
+        }
+        return EXTRA_TEMPLATES[EXTRA_TEMPLATES.length - 1];
+    }
+
     private SurfaceLakes() {
     }
 
@@ -117,17 +151,23 @@ public final class SurfaceLakes {
         RandomSource rnd = RandomSource.create(
                 level.getSeed() * 31L + cp.x * 341873128712L + cp.z * 132897987541L + 0x5EEDL);
 
+        // ★ 权重抽签：普通岛（六型各 1.0） vs 新岛（cooking 0.8 / anvi 0.4 / frame 0.2 / grt 0.05）
+        String extra = pickWeightedTemplate(rnd);
         int variant = Math.floorMod(cp.x * 7L + cp.z * 11L, 100);
-        String nbt = null;
-        if (variant < 40) {
-            nbt = "skyblock_water";
-        } else if (variant < 55) {
-            nbt = "skyblock_dream";
-        } else if (variant < 67) {
-            nbt = "skyblock_end";
-        } else if (variant < 78) {
-            nbt = "skyblock_nether";
+        String nbt = extra;
+        if (nbt == null) {
+            if (variant < 40) {
+                nbt = "skyblock_water";
+            } else if (variant < 55) {
+                nbt = "skyblock_dream";
+            } else if (variant < 67) {
+                nbt = "skyblock_end";
+            } else if (variant < 78) {
+                nbt = "skyblock_nether";
+            }
         }
+        // ★ 朝向自由：每座岛随机一个水平旋转（0/90/180/270）
+        Rotation rotation = Rotation.values()[rnd.nextInt(4)];
         // NBT 岛用 12×12 候选位（模板最大 10×10，留边）；程序岛要覆盖水族馆
         // 球壳的完整水平跨度：球心 cx±(R+1) = 2R+3 格宽（10 格装不下）。
         int need = (nbt != null) ? 12 : R * 2 + 3;
@@ -168,7 +208,7 @@ public final class SurfaceLakes {
                     continue;
                 }
                 if (template != null) {
-                    placeNbt(level, template, originX, baseY, originZ, need);
+                    placeNbt(level, template, originX, baseY, originZ, need, rotation);
                 } else if (variant < 89) {
                     buildDesert(level, originX + need / 2, baseY, originZ + need / 2, rnd);
                 } else {
@@ -242,7 +282,8 @@ public final class SurfaceLakes {
                 return;
             }
             if (template != null) {
-                placeNbt(level, template, originX, MAIN_ISLAND_Y, originZ, need);
+                placeNbt(level, template, originX, MAIN_ISLAND_Y, originZ, need,
+                        Rotation.values()[rnd.nextInt(4)]);
             } else if (variant < 89) {
                 buildDesert(level, originX + need / 2, MAIN_ISLAND_Y, originZ + need / 2, rnd);
             } else {
@@ -277,10 +318,11 @@ public final class SurfaceLakes {
     }
 
     private static void placeNbt(WorldGenLevel level, StructureTemplate template,
-                                 int x, int y, int z, int need) {
+                                 int x, int y, int z, int need, Rotation rotation) {
         Vec3i size = template.getSize();
-        BlockPos origin = new BlockPos(x + need / 2 - size.getX() / 2, y, z + need / 2 - size.getZ() / 2);
-        template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), 2);
+        BlockPos origin = new BlockPos(x + (need - size.getX()) / 2, y, z + (need - size.getZ()) / 2);
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
+        template.placeInWorld(level, origin, origin, settings, level.getRandom(), 2);
     }
 
     /**
