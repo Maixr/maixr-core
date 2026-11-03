@@ -1,6 +1,6 @@
 package com.maixr;
 
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -18,6 +18,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,23 +30,27 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * 末地折跃门 → 黑洞。
  *
- * <p><b>规则（玩家裁定）</b>：每次击杀末影龙、原版在末地生成一座新的折跃门后，
- * 在该折跃门<b>正上方 16 格</b>放置 {@code ae2_gvt:black_hole}；若目标格被占，
- * 向上找最近的空气格。成功后在聊天栏向<b>全服</b>广播一条斜体、方括号内为
- * 紫色逐字渐变的提示。</p>
+ * <p><b>规则（玩家裁定）</b>：每次击杀末影龙、原版生成新的折跃门后，在该折跃门
+ * <b>正上方 16 格</b>放置 {@code ae2_gvt:black_hole}（被占则向上找空位），
+ * 并向全服广播一条斜体、方括号内紫色逐字渐变的提示。</p>
  *
- * <p><b>为什么是轮询而不是 mixin</b>：原版把折跃门位置算在
- * {@code EndDragonFight#spawnNewGateway(BlockPos)} 这个私有方法里，没有事件暴露。
- * 玩家选择「每 tick 询问、找到即停」：只在<b>末影龙死亡后</b>武装，
- * 每 tick 只检查 20 个固定候选坐标（用 {@code getChunkNow} 避免强制加载），
- * <b>一旦放置成功立即解除武装</b>，平时零开销。</p>
+ * <p><b>为什么按「方块实体」找门，而不是按固定坐标</b>：
+ * PA020 装了 YUNG's Better End Island，它把折跃门交给
+ * {@code betterendisland:gateway} 结构模板去摆（{@code BetterEndGatewayFeature}），
+ * 门不一定正好落在原版的 {@code (96cosθ, 75, 96sinθ)} 格子上，甚至可能不在那个
+ * 区块里。所以这里在<b>末影龙死亡后</b>武装，每 3 tick 扫一次末地中心附近
+ * 已加载区块里的 {@link TheEndGatewayBlockEntity}，只认「武装之后新出现的门」。</p>
+ *
+ * <p><b>性能</b>：只在武装窗口内扫描（默认 1200 tick = 60 秒），扫的是区块的
+ * 方块实体表（每区块只有个位数条目），不逐方块读、不强制加载；
+ * <b>一旦找到并放置就立刻解除武装</b>。</p>
  */
 public final class EndGatewayBlackHole {
 
-    /** 要放置的方块（模组缺失时静默跳过，不炸世界生成）。 */
+    /** 要放置的方块（模组缺失时静默跳过，不炸世界）。 */
     private static final ResourceLocation BLACK_HOLE = ResourceLocation.fromNamespaceAndPath("ae2_gvt", "black_hole");
 
-    /** 原版折跃门：半径 96、y=75、20 个预置方位（见 EndDragonFight#spawnNewGateway）。 */
+    /** 原版折跃门的固定候选（半径 96、y=75、20 个方位），用于兜底判断。 */
     private static final int GATEWAY_RADIUS = 96;
     private static final int GATEWAY_Y = 75;
     private static final int GATEWAY_COUNT = 20;
@@ -54,22 +60,25 @@ public final class EndGatewayBlackHole {
     /** 被占时向上找空位的最远距离。 */
     private static final int MAX_UPWARD_SEARCH = 32;
 
-    /**
-     * 武装时长：末影龙死亡到折跃门真正出现之间有约 200 tick 的死亡动画，
-     * 留 1200 tick（60 秒）余量；期间找不到就自动解除，不会永久轮询。
-     */
-    private static final int ARM_TICKS = 20 * 60;
+    /** 扫描半径（区块）：末地主岛半径不到 8 区块，足够覆盖折跃门环。 */
+    private static final int SCAN_CHUNK_RADIUS = 9;
+    /** 每 N tick 扫一次（武装期间）。 */
+    private static final int SCAN_INTERVAL = 3;
+    /** 武装时长：覆盖末影龙 200 tick 死亡动画 + 折跃门生成。 */
+    private static final int ARM_TICKS = 20 * 90;
 
-    /** 已处理过的折跃门（按世界隔离；弱引用，世界卸载后自动回收）。 */
+    /** 每个世界已处理过的折跃门（避免重复放黑洞）。 */
     private static final Map<ServerLevel, Set<BlockPos>> HANDLED = new WeakHashMap<>();
 
     private static ServerLevel armedLevel;
     private static int ticksLeft;
+    /** 武装瞬间已存在的门（旧门），这些一律不处理。 */
+    private static Set<BlockPos> baseline = Set.of();
 
     private EndGatewayBlackHole() {
     }
 
-    /** 末影龙死亡 → 武装轮询。 */
+    /** 末影龙死亡 → 记录旧门并武装。 */
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof EnderDragon dragon)) {
@@ -78,14 +87,16 @@ public final class EndGatewayBlackHole {
         if (!(dragon.level() instanceof ServerLevel level)) {
             return;
         }
-        if (dragon.level().dimension() != Level.END) {
+        if (level.dimension() != Level.END) {
             return;
         }
+        baseline = scanGateways(level);
         armedLevel = level;
         ticksLeft = ARM_TICKS;
+        MaixrMod.LOGGER.info("[末端黑洞] 末影龙死亡，开始监听新折跃门（已有 {} 座）", baseline.size());
     }
 
-    /** 每 tick 询问；找到并部署后立刻解除武装。 */
+    /** 每 3 tick 扫一次；找到并部署后立刻解除武装。 */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         ServerLevel level = armedLevel;
@@ -94,6 +105,10 @@ public final class EndGatewayBlackHole {
         }
         if (--ticksLeft <= 0) {
             armedLevel = null;
+            MaixrMod.LOGGER.info("[末端黑洞] 监听超时，未发现新折跃门");
+            return;
+        }
+        if (ticksLeft % SCAN_INTERVAL != 0) {
             return;
         }
         BlockPos gateway = findNewGateway(level);
@@ -105,35 +120,58 @@ public final class EndGatewayBlackHole {
         placeBlackHole(level, gateway);
     }
 
-    /** 世界关闭时清理状态，避免换存档后误判。 */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         armedLevel = null;
         ticksLeft = 0;
+        baseline = Set.of();
         HANDLED.clear();
     }
 
     private static Set<BlockPos> handled(ServerLevel level) {
-        // 必须用 HashSet：BlockPos 的实例不共享，IdentityHashMap 会让去重失效
-        return HANDLED.computeIfAbsent(level, k -> new java.util.HashSet<>());
+        return HANDLED.computeIfAbsent(level, k -> new HashSet<>());
     }
 
-    /** 在 20 个固定方位里找「已经出现、且还没处理过」的折跃门；只读已加载区块。 */
+    /** 末地中心附近已加载区块里所有折跃门方块实体的位置。 */
+    private static Set<BlockPos> scanGateways(ServerLevel level) {
+        Set<BlockPos> found = new HashSet<>();
+        for (int cx = -SCAN_CHUNK_RADIUS; cx <= SCAN_CHUNK_RADIUS; cx++) {
+            for (int cz = -SCAN_CHUNK_RADIUS; cz <= SCAN_CHUNK_RADIUS; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (be instanceof TheEndGatewayBlockEntity) {
+                        found.add(be.getBlockPos());
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** 找出武装之后新出现、且还没处理过的折跃门。 */
     private static BlockPos findNewGateway(ServerLevel level) {
-        Set<BlockPos> done = handled(level);
+        Set<BlockPos> handled = handled(level);
+        Set<BlockPos> found = scanGateways(level);
+        for (BlockPos pos : found) {
+            if (baseline.contains(pos) || handled.contains(pos)) {
+                continue;
+            }
+            return pos;
+        }
+        // 兜底：若方块实体没被扫到（例如门被别的实现替换），退回原版 20 个固定坐标
         for (int i = 0; i < GATEWAY_COUNT; i++) {
             double angle = 2.0D * (-Math.PI + (Math.PI / GATEWAY_COUNT) * i);
             int x = Mth.floor(GATEWAY_RADIUS * Math.cos(angle));
             int z = Mth.floor(GATEWAY_RADIUS * Math.sin(angle));
             BlockPos pos = new BlockPos(x, GATEWAY_Y, z);
-            if (done.contains(pos)) {
+            if (baseline.contains(pos) || handled.contains(pos)) {
                 continue;
             }
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk == null) {
-                continue;                       // 未加载：不 force-load，下一 tick 再看
-            }
-            if (level.getBlockState(pos).is(Blocks.END_GATEWAY)) {
+            if (chunk != null && level.getBlockState(pos).is(Blocks.END_GATEWAY)) {
                 return pos;
             }
         }
@@ -162,7 +200,7 @@ public final class EndGatewayBlackHole {
             target = target.above();
         }
         if (target.getY() > maxY) {
-            MaixrMod.LOGGER.warn("[末端黑洞] 折跃门 {} 上方 16~48 格没有空位，跳过", gateway);
+            MaixrMod.LOGGER.warn("[末端黑洞] 折跃门 {} 上方没有空位，跳过", gateway);
             return;
         }
 
@@ -178,8 +216,8 @@ public final class EndGatewayBlackHole {
     /** 斜体 + 方括号紫色逐字渐变。 */
     private static Component message(BlockPos pos) {
         String bracket = "[看来末地的引力波又异常了……]";
-        int from = 0xE9C7FF;        // 浅紫
-        int to = 0x6A1BB0;          // 深紫
+        int from = 0xE9C7FF;
+        int to = 0x6A1BB0;
         MutableComponent line = Component.empty();
         for (int i = 0; i < bracket.length(); i++) {
             float t = bracket.length() <= 1 ? 0.0F : (float) i / (float) (bracket.length() - 1);
