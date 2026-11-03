@@ -144,6 +144,8 @@ public class MaixrMod {
         // vanilla 搜索，真正的三级搜索延后到 ServerStarted —— 见 BrokenSpawnSearch）
         NeoForge.EVENT_BUS.addListener(BrokenSpawnSearch::onCreateSpawnPosition);
         NeoForge.EVENT_BUS.addListener(BrokenSpawnSearch::onServerStarted);
+        // 末地折跃门 → 黑洞：末影龙死亡后武装轮询，找到新折跃门即放置并广播，随后自动解除
+        NeoForge.EVENT_BUS.register(EndGatewayBlackHole.class);
         // 网络包注册：1.21 要求走 RegisterPayloadHandlersEvent（不能用 SimpleChannel 手动注册）
         modBus.addListener(MaixrNetwork::register);
         LOGGER.info("Maixr Core (NeoForge 1.21.1) loaded.");

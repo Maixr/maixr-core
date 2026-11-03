@@ -88,12 +88,16 @@ public final class SurfaceLakes {
      * 四座新伴生岛模板（数据包 {@code maixr:skyblock_*}）。
      *
      * <p>权重基准：普通伴生岛<b>每一种</b>记 1.0（六型合计 6.0）。
-     * 新岛相对权重 cooking 0.8 / anvi 0.4 / frame 0.2 / grt 0.05 ——
+     * 新岛相对权重 cooking 0.8 / anvi 0.4 / frame 0.2 ——
      * 被抽中后落在同一个「每区块最多一座」的位置上，不额外增加密度。</p>
+     *
+     * <p><b>skyblock_grt 已按需求撤下权重</b>（先不生成）。模板文件仍保留在
+     * {@code resources/data/maixr/structure/skyblock_grt.nbt}，恢复只需把它加回
+     * 下面两个数组并补回 0.05 的权重。</p>
      */
     private static final String[] EXTRA_TEMPLATES = {
-            "skyblock_cooking", "skyblock_anvi", "skyblock_frame", "skyblock_grt"};
-    private static final double[] EXTRA_WEIGHTS = {0.8D, 0.4D, 0.2D, 0.05D};
+            "skyblock_cooking", "skyblock_anvi", "skyblock_frame"};
+    private static final double[] EXTRA_WEIGHTS = {0.8D, 0.4D, 0.2D};
     /** 普通六型（水/梦/末地/下界/沙漠/水族馆）合计权重：每种 1.0。 */
     private static final double NORMAL_TOTAL_WEIGHT = 6.0D;
 
