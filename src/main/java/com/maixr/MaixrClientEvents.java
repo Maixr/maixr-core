@@ -79,6 +79,16 @@ public final class MaixrClientEvents {
             // 原版"戴在头上的物品"定位（猪咪同款）
             CustomHeadLayer.translateToHead(pose, false);
 
+            // ★ 大玩偶戴在头上也要保持它本来的巨大观感（MAGA 3× / MAX 9×）
+            float headScale = 1.0F;
+            if (worn.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
+                    && blockItem.getBlock() instanceof MaixrGiantDollBlock giant) {
+                headScale = giant.scale();
+            }
+            if (headScale != 1.0F) {
+                pose.scale(headScale, headScale, headScale);
+            }
+
             // 佩戴旋转（每帧时间驱动）
             // 注意：这里直接读 CUSTOM_DATA，不走 NbtCompat —— 渲染线程上少一次惰性类加载，
             // 避免「jar 被热替换 / 类加载失败」时直接崩在渲染层。
