@@ -79,16 +79,6 @@ public final class MaixrClientEvents {
             // 原版"戴在头上的物品"定位（猪咪同款）
             CustomHeadLayer.translateToHead(pose, false);
 
-            // ★ 大玩偶戴在头上也要保持它本来的巨大观感（MAGA 3× / MAX 9×）
-            float headScale = 1.0F;
-            if (worn.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
-                    && blockItem.getBlock() instanceof MaixrGiantDollBlock giant) {
-                headScale = giant.scale();
-            }
-            if (headScale != 1.0F) {
-                pose.scale(headScale, headScale, headScale);
-            }
-
             // 佩戴旋转（每帧时间驱动）
             // 注意：这里直接读 CUSTOM_DATA，不走 NbtCompat —— 渲染线程上少一次惰性类加载，
             // 避免「jar 被热替换 / 类加载失败」时直接崩在渲染层。
@@ -97,12 +87,35 @@ public final class MaixrClientEvents {
             if (custom != null) {
                 spinning = custom.copyTag().getBoolean(MaixrDollItem.TAG_SPIN);
             }
+
+            Minecraft mc = Minecraft.getInstance();
+            if (worn.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
+                    && blockItem.getBlock() instanceof MaixrGiantDollBlock giant) {
+                // ★ 大玩偶：不用物品渲染（物品的 HEAD 变换带位移，乘上倍数会让玩偶"飘"到头上方很远），
+                //   改为直接用方块模型 + 显式锚点：脚底落在头顶、以头部竖直轴为中心按倍数放大。
+                float s = giant.scale();
+                var state = blockItem.getBlock().defaultBlockState();
+                var model = mc.getModelManager().getBlockModelShaper().getBlockModel(state);
+                if (model != null) {
+                    if (spinning) {
+                        float t = (player.level().getGameTime() + partialTicks) / 20.0F;
+                        pose.mulPose(Axis.YP.rotationDegrees(t * MaixrDollBlockEntity.SPIN_SPEED));
+                    }
+                    pose.translate(-0.5D * s, 0.0D, -0.5D * s);
+                    pose.scale(s, s, s);
+                    mc.getBlockRenderer().getModelRenderer().renderModel(
+                            pose.last(), buffer.getBuffer(net.minecraft.client.renderer.RenderType.cutout()),
+                            state, model, 1.0F, 1.0F, 1.0F, light, OverlayTexture.NO_OVERLAY);
+                }
+                pose.popPose();
+                return;
+            }
+
             if (spinning) {
                 float t = (player.level().getGameTime() + partialTicks) / 20.0F;
                 pose.mulPose(Axis.YP.rotationDegrees(t * MaixrDollBlockEntity.SPIN_SPEED));
             }
 
-            Minecraft mc = Minecraft.getInstance();
             mc.getItemRenderer().renderStatic(worn, ItemDisplayContext.HEAD,
                     light, OverlayTexture.NO_OVERLAY, pose, buffer, player.level(), 0);
             pose.popPose();
