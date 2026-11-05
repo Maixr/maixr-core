@@ -78,7 +78,7 @@ public class MaixrMod {
             () -> new MaixrDollItem(SKIN_DOLL_MAGA.get(), new Item.Properties()));
 
     /**
-     * MAX Maixr：渲染 6 倍（玩家实测「9 倍最多只到 6 倍」的观感）；
+     * MAX Maixr：渲染 <b>9 倍</b>（玩家确认：边长翻 9 倍）；
      * <b>碰撞 3×3×3 格</b>（以方块为中心，向四周各扩 1 格、向上 3 格）；可佩戴，佩戴时永久夜视。
      * 合成：3×3 摆 9 个 MAGA 玩偶。
      */
@@ -87,7 +87,7 @@ public class MaixrMod {
                     .strength(0.5F)
                     .sound(SoundType.WOOL)
                     .lightLevel(state -> 8)
-                    .noOcclusion(), 6.0F, -1.0D, -1.0D, 3.0D, 3.0D));
+                    .noOcclusion(), 9.0F, -1.0D, -1.0D, 3.0D, 3.0D));
     public static final DeferredHolder<Item, Item> SKIN_DOLL_MAX_ITEM = ITEMS.register("maixr_skin_doll_max",
             () -> new MaixrDollItem(SKIN_DOLL_MAX.get(), new Item.Properties()));
 
