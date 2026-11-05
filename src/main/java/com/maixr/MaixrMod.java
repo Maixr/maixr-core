@@ -121,7 +121,11 @@ public class MaixrMod {
 
     /** 是否任一玩偶物品（Maixr 玩偶 / 真理玩偶 / 致回忆中的明日）。 */
     public static boolean isDollItem(Item item) {
-        return item == SKIN_DOLL_ITEM.get() || item == TRUTH_DOLL_ITEM.get() || item == MEMORY_TOMORROW_DOLL_ITEM.get();
+        return item == SKIN_DOLL_ITEM.get()
+                || item == SKIN_DOLL_MAGA_ITEM.get()
+                || item == SKIN_DOLL_MAX_ITEM.get()
+                || item == TRUTH_DOLL_ITEM.get()
+                || item == MEMORY_TOMORROW_DOLL_ITEM.get();
     }
 
     /** 消耗版「创造猪咪」复制配方：1 只创造猪咪 + 1 件任意物品 → 复制为一整组。 */

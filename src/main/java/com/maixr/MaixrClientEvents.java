@@ -80,7 +80,14 @@ public final class MaixrClientEvents {
             CustomHeadLayer.translateToHead(pose, false);
 
             // 佩戴旋转（每帧时间驱动）
-            if (MaixrDollItem.isSpinning(worn)) {
+            // 注意：这里直接读 CUSTOM_DATA，不走 NbtCompat —— 渲染线程上少一次惰性类加载，
+            // 避免「jar 被热替换 / 类加载失败」时直接崩在渲染层。
+            boolean spinning = false;
+            var custom = worn.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (custom != null) {
+                spinning = custom.copyTag().getBoolean(MaixrDollItem.TAG_SPIN);
+            }
+            if (spinning) {
                 float t = (player.level().getGameTime() + partialTicks) / 20.0F;
                 pose.mulPose(Axis.YP.rotationDegrees(t * MaixrDollBlockEntity.SPIN_SPEED));
             }
