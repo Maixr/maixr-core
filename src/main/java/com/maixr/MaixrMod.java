@@ -64,25 +64,32 @@ public class MaixrMod {
     public static final DeferredHolder<Item, Item> SKIN_DOLL_ITEM = ITEMS.register("maixr_skin_doll",
             () -> new MaixrDollItem(SKIN_DOLL.get(), new Item.Properties()));
 
-    /** MAGA Maixr：3 倍体积玩偶（3×3 摆 9 个普通 Maixr 玩偶合成）。 */
+    /**
+     * MAGA Maixr：渲染 3 倍；<b>碰撞 1×1×1 格</b>；可佩戴，佩戴时永久夜视。
+     * 合成：3×3 摆 9 个普通 Maixr 玩偶。
+     */
     public static final DeferredHolder<Block, Block> SKIN_DOLL_MAGA = BLOCKS.register("maixr_skin_doll_maga",
             () -> new MaixrGiantDollBlock(BlockBehaviour.Properties.of()
                     .strength(0.5F)
                     .sound(SoundType.WOOL)
                     .lightLevel(state -> 8)
-                    .noOcclusion(), 3.0F));
+                    .noOcclusion(), 3.0F, 0.0D, 0.0D, 1.0D, 1.0D));
     public static final DeferredHolder<Item, Item> SKIN_DOLL_MAGA_ITEM = ITEMS.register("maixr_skin_doll_maga",
-            () -> new BlockItem(SKIN_DOLL_MAGA.get(), new Item.Properties()));
+            () -> new MaixrDollItem(SKIN_DOLL_MAGA.get(), new Item.Properties()));
 
-    /** MAX Maixr：9 倍体积玩偶（3×3 摆 9 个 MAGA 玩偶合成）。 */
+    /**
+     * MAX Maixr：渲染 6 倍（玩家实测「9 倍最多只到 6 倍」的观感）；
+     * <b>碰撞 3×3×3 格</b>（以方块为中心，向四周各扩 1 格、向上 3 格）；可佩戴，佩戴时永久夜视。
+     * 合成：3×3 摆 9 个 MAGA 玩偶。
+     */
     public static final DeferredHolder<Block, Block> SKIN_DOLL_MAX = BLOCKS.register("maixr_skin_doll_max",
             () -> new MaixrGiantDollBlock(BlockBehaviour.Properties.of()
                     .strength(0.5F)
                     .sound(SoundType.WOOL)
                     .lightLevel(state -> 8)
-                    .noOcclusion(), 9.0F));
+                    .noOcclusion(), 6.0F, -1.0D, -1.0D, 3.0D, 3.0D));
     public static final DeferredHolder<Item, Item> SKIN_DOLL_MAX_ITEM = ITEMS.register("maixr_skin_doll_max",
-            () -> new BlockItem(SKIN_DOLL_MAX.get(), new Item.Properties()));
+            () -> new MaixrDollItem(SKIN_DOLL_MAX.get(), new Item.Properties()));
 
     /** 真理玩偶：样式与 Maixr 玩偶一致；佩戴/手持时玩家死亡触发不死图腾保护。 */
     public static final DeferredHolder<Block, Block> TRUTH_DOLL = BLOCKS.register("truth_doll",
@@ -168,6 +175,8 @@ public class MaixrMod {
         NeoForge.EVENT_BUS.addListener(BrokenSpawnSearch::onServerStarted);
         // 末地折跃门 → 黑洞：末影龙死亡后武装轮询，找到新折跃门即放置并广播，随后自动解除
         NeoForge.EVENT_BUS.register(EndGatewayBlackHole.class);
+        // 放大版玩偶（MAGA/MAX）戴在头上：永久夜视，摘下即消失
+        NeoForge.EVENT_BUS.register(GiantDollEffects.class);
         // 网络包注册：1.21 要求走 RegisterPayloadHandlersEvent（不能用 SimpleChannel 手动注册）
         modBus.addListener(MaixrNetwork::register);
         LOGGER.info("Maixr Core (NeoForge 1.21.1) loaded.");
