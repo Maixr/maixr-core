@@ -25,13 +25,26 @@ public class MaixrDollItem extends BlockItem {
         super(block, properties);
     }
 
-    /** 物品简介：「喂我小笼包」。 */
+    /**
+     * 物品简介：<b>只有 Maixr 系列玩偶</b>（普通 / MAGA / MAX）显示「喂我小笼包」。
+     *
+     * <p>以前这里无条件加描述，导致真理玩偶、致回忆中的明日等也挂上了同一句话。</p>
+     */
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context,
                                 List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("item.maixr.maixr_skin_doll.desc")
-                .withStyle(ChatFormatting.GRAY));
+        if (isMaixrDoll()) {
+            tooltip.add(Component.translatable("item.maixr.maixr_skin_doll.desc")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** 是否为 Maixr 本体玩偶（普通 / MAGA / MAX）。 */
+    private boolean isMaixrDoll() {
+        return this == MaixrMod.SKIN_DOLL_ITEM.get()
+                || this == MaixrMod.SKIN_DOLL_MAGA_ITEM.get()
+                || this == MaixrMod.SKIN_DOLL_MAX_ITEM.get();
     }
 
     /** 声明为头部装备（可放入原版头盔栏）。 */
