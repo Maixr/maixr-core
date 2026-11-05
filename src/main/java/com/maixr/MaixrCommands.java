@@ -54,6 +54,8 @@ public final class MaixrCommands {
                 .then(Commands.literal("list-stonecutting").executes(c -> cooking(c.getSource(), "stonecutting")))
                 .then(Commands.literal("list-smithing").executes(c -> smithing(c.getSource())))
                 .then(Commands.literal("list-remove").executes(c -> removeOnly(c.getSource())))
+                .then(Commands.literal("blackhole")
+                        .then(Commands.literal("status").executes(c -> blackHoleStatus(c.getSource()))))
                 // ---- 其他模组 ----
                 .then(Commands.literal("list-create")
                         .then(Commands.argument("type", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -367,6 +369,19 @@ public final class MaixrCommands {
             }
             player.sendSystemMessage(clickable("输入" + i + ": " + sb));
         }
+        return 1;
+    }
+
+    /** /maixr blackhole status —— 末地黑洞诊断。 */
+    private static int blackHoleStatus(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        net.minecraft.server.level.ServerLevel level =
+                source.getServer().getLevel(net.minecraft.world.level.Level.END);
+        if (level == null) {
+            source.sendFailure(Component.literal("§c找不到末地维度"));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal("§e[末端黑洞] §f" + EndGatewayBlackHole.statusReport(level)));
         return 1;
     }
 

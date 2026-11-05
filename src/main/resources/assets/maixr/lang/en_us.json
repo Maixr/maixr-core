@@ -7,5 +7,7 @@
   "key.maixr.memory_transform": "To the Tomorrow in Memory · Transform",
   "generator.maixr.broken": "Broken",
   "world_preset.maixr.broken": "Broken",
-  "item.maixr.maixr_skin_doll.desc": "Feed me xiaolongbao"
+  "item.maixr.maixr_skin_doll.desc": "Feed me xiaolongbao",
+  "block.maixr.maixr_skin_doll_maga": "MAGA Maixr",
+  "block.maixr.maixr_skin_doll_max": "MAX Maixr"
 }

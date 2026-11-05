@@ -64,6 +64,26 @@ public class MaixrMod {
     public static final DeferredHolder<Item, Item> SKIN_DOLL_ITEM = ITEMS.register("maixr_skin_doll",
             () -> new MaixrDollItem(SKIN_DOLL.get(), new Item.Properties()));
 
+    /** MAGA Maixr：3 倍体积玩偶（3×3 摆 9 个普通 Maixr 玩偶合成）。 */
+    public static final DeferredHolder<Block, Block> SKIN_DOLL_MAGA = BLOCKS.register("maixr_skin_doll_maga",
+            () -> new MaixrGiantDollBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5F)
+                    .sound(SoundType.WOOL)
+                    .lightLevel(state -> 8)
+                    .noOcclusion(), 3.0F));
+    public static final DeferredHolder<Item, Item> SKIN_DOLL_MAGA_ITEM = ITEMS.register("maixr_skin_doll_maga",
+            () -> new BlockItem(SKIN_DOLL_MAGA.get(), new Item.Properties()));
+
+    /** MAX Maixr：9 倍体积玩偶（3×3 摆 9 个 MAGA 玩偶合成）。 */
+    public static final DeferredHolder<Block, Block> SKIN_DOLL_MAX = BLOCKS.register("maixr_skin_doll_max",
+            () -> new MaixrGiantDollBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5F)
+                    .sound(SoundType.WOOL)
+                    .lightLevel(state -> 8)
+                    .noOcclusion(), 9.0F));
+    public static final DeferredHolder<Item, Item> SKIN_DOLL_MAX_ITEM = ITEMS.register("maixr_skin_doll_max",
+            () -> new BlockItem(SKIN_DOLL_MAX.get(), new Item.Properties()));
+
     /** 真理玩偶：样式与 Maixr 玩偶一致；佩戴/手持时玩家死亡触发不死图腾保护。 */
     public static final DeferredHolder<Block, Block> TRUTH_DOLL = BLOCKS.register("truth_doll",
             () -> new TruthSkinDollBlock(BlockBehaviour.Properties.of()
@@ -108,6 +128,8 @@ public class MaixrMod {
                     .title(Component.translatable("itemGroup.maixr"))
                     .displayItems((params, output) -> {
                         output.accept(SKIN_DOLL_ITEM.get());
+                        output.accept(SKIN_DOLL_MAGA_ITEM.get());
+                        output.accept(SKIN_DOLL_MAX_ITEM.get());
                         output.accept(TRUTH_DOLL_ITEM.get());
                         output.accept(MEMORY_TOMORROW_DOLL_ITEM.get());
                     })

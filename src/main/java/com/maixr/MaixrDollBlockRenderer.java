@@ -24,6 +24,13 @@ public class MaixrDollBlockRenderer implements BlockEntityRenderer<MaixrDollBloc
         if (model == null) return;
 
         pose.pushPose();
+        // 放大版玩偶（MAGA 3× / MAX 9×）：绕「方块底面中心」等比放大
+        float scale = be.getBlockState().getBlock() instanceof MaixrGiantDollBlock giant
+                ? giant.scale() : 1.0F;
+        if (scale != 1.0F) {
+            pose.translate(0.5D - 0.5D * scale, 0.0D, 0.5D - 0.5D * scale);
+            pose.scale(scale, scale, scale);
+        }
         if (be.isSpinning()) {
             float t = (level.getGameTime() + partialTick) / 20.0F;
             float yaw = t * MaixrDollBlockEntity.SPIN_SPEED;
