@@ -65,7 +65,7 @@ public class MaixrMod {
             () -> new MaixrDollItem(SKIN_DOLL.get(), new Item.Properties()));
 
     /**
-     * MAGA Maixr：渲染 3 倍；<b>碰撞 1×1×1 格</b>；可佩戴，佩戴时永久夜视。
+     * MAGA Maixr：渲染 3 倍；<b>碰撞/选中 = 原版一整格</b>；可佩戴，佩戴时永久夜视。
      * 合成：3×3 摆 9 个普通 Maixr 玩偶。
      */
     public static final DeferredHolder<Block, Block> SKIN_DOLL_MAGA = BLOCKS.register("maixr_skin_doll_maga",
@@ -73,13 +73,13 @@ public class MaixrMod {
                     .strength(0.5F)
                     .sound(SoundType.WOOL)
                     .lightLevel(state -> 8)
-                    .noOcclusion(), 3.0F, 0.0D, 0.0D, 1.0D, 1.0D));
+                    .noOcclusion(), 3.0F));
     public static final DeferredHolder<Item, Item> SKIN_DOLL_MAGA_ITEM = ITEMS.register("maixr_skin_doll_maga",
             () -> new MaixrDollItem(SKIN_DOLL_MAGA.get(), new Item.Properties()));
 
     /**
      * MAX Maixr：渲染 <b>9 倍</b>（玩家确认：边长翻 9 倍）；
-     * <b>碰撞 3×3×3 格</b>（以方块为中心，向四周各扩 1 格、向上 3 格）；可佩戴，佩戴时永久夜视。
+     * <b>碰撞/选中 = 原版一整格</b>；可佩戴，佩戴时永久夜视。
      * 合成：3×3 摆 9 个 MAGA 玩偶。
      */
     public static final DeferredHolder<Block, Block> SKIN_DOLL_MAX = BLOCKS.register("maixr_skin_doll_max",
@@ -87,7 +87,7 @@ public class MaixrMod {
                     .strength(0.5F)
                     .sound(SoundType.WOOL)
                     .lightLevel(state -> 8)
-                    .noOcclusion(), 9.0F, -1.0D, -1.0D, 3.0D, 3.0D));
+                    .noOcclusion(), 9.0F));
     public static final DeferredHolder<Item, Item> SKIN_DOLL_MAX_ITEM = ITEMS.register("maixr_skin_doll_max",
             () -> new MaixrDollItem(SKIN_DOLL_MAX.get(), new Item.Properties()));
 

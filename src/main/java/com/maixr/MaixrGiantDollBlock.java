@@ -2,9 +2,9 @@ package com.maixr;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -13,32 +13,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p><b>渲染</b>：方块本身仍占 1 格，由 {@link MaixrDollBlockRenderer} 按
  * {@link #scale()} 等比放大（与 {@code neoecoprototype} 的 giant fumo 同一套做法）。</p>
  *
- * <p><b>碰撞</b>：按玩家要求单独给定，与渲染尺寸解耦 ——
- * MAGA 是 1 格方块碰撞，MAX 是 3×3×3 格碰撞。碰撞盒超出 1 格是允许的
- * （原版碰撞直接对 AABB 取并集，不做区块裁剪）。</p>
+ * <p><b>碰撞 / 选中</b>：一律用<b>原版一整格方块</b>（{@link Shapes#block()}）。
+ * 之前把选中框按渲染倍数放大，结果是 9 倍玩偶的选中框巨大且偏离方块本体，
+ * 玩家根本找不到准心、挖也挖不掉；现在渲染与碰撞彻底解耦 ——
+ * 看着是 3 倍/9 倍大，实际占的还是脚下这一格，用普通方块的方式挖。</p>
  */
 public class MaixrGiantDollBlock extends SkinDollBlock {
 
     private final float scale;
-    private final VoxelShape selectionShape;
-    private final VoxelShape collisionShape;
 
-    /**
-     * @param scale       渲染放大倍数（1 = 原版大小）
-     * @param collMinX    碰撞盒最小 X（单位：格，可为负）
-     * @param collMinZ    碰撞盒最小 Z
-     * @param collWidthXZ 碰撞盒 X/Z 边长
-     * @param collHeight  碰撞盒高度
-     */
-    public MaixrGiantDollBlock(Properties properties, float scale,
-                               double collMinX, double collMinZ, double collWidthXZ, double collHeight) {
+    public MaixrGiantDollBlock(Properties properties, float scale) {
         super(properties);
         this.scale = scale;
-        this.selectionShape = Block.box(3.8D * scale, 0.0D, 3.8D * scale,
-                12.3D * scale, 13.8D * scale, 14.8D * scale);
-        this.collisionShape = Block.box(collMinX * 16.0D, 0.0D, collMinZ * 16.0D,
-                (collMinX + collWidthXZ) * 16.0D, collHeight * 16.0D,
-                (collMinZ + collWidthXZ) * 16.0D);
     }
 
     /** 渲染放大倍数（1 = 原版大小）。 */
@@ -46,13 +32,15 @@ public class MaixrGiantDollBlock extends SkinDollBlock {
         return this.scale;
     }
 
+    /** 选中框 = 原版整格。 */
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return this.selectionShape;
+        return Shapes.block();
     }
 
+    /** 碰撞箱 = 原版整格（走不过去、也挖得掉）。 */
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return this.collisionShape;
+        return Shapes.block();
     }
 }
