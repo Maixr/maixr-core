@@ -57,7 +57,7 @@ public final class ChannelOverrides {
             JsonObject obj = JsonParser.parseString(txt).getAsJsonObject();
             for (String key : obj.keySet()) {
                 int v = obj.get(key).getAsInt();
-                MAP.put(key, Math.max(1, v));   // ★ 显式设置的 1 也要保留（用于 tooltip 提示）
+                MAP.put(key, Math.max(0, v));   // ★ 显式设置（含 0 和 1）都要保留，用于 tooltip 提示
             }
         } catch (Exception e) {
             com.maixr.MaixrMod.LOGGER.warn("[频道覆盖] 读取 {} 失败：{}", p, e.toString());
@@ -126,7 +126,7 @@ public final class ChannelOverrides {
     public static java.util.List<String> setFor(ItemStack stack, int channels) {
         java.util.List<String> ids = idsOf(stack);
         for (String id : ids) {
-            MAP.put(id, Math.max(1, channels));
+            MAP.put(id, Math.max(0, channels));
         }
         save();
         return ids;

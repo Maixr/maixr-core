@@ -17,7 +17,8 @@
     "MatrixControllerChannelMixin",
     "TrinityDataCoreChannelMixin",
     "ECOCraftingSystemChannelMixin",
-    "ECOComputationSystemChannelMixin"
+    "ECOComputationSystemChannelMixin",
+    "GridConnectedChannelMixin"
   ],
   "injectors": {
     "defaultRequire": 0

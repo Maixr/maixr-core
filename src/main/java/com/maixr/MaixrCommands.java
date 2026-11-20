@@ -59,7 +59,7 @@ public final class MaixrCommands {
                 // ---- AE2 频道占用覆盖（按主手物品对应的方块/部件 id）----
                 .then(Commands.literal("channels")
                         .then(Commands.literal("set")
-                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 64))
+                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 65535))
                                         .executes(c -> channelsSet(c.getSource(),
                                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n")))))
                         .then(Commands.literal("get").executes(c -> channelsGet(c.getSource())))
@@ -397,7 +397,8 @@ public final class MaixrCommands {
         }
         repathNear(player);
         player.sendSystemMessage(Component.literal("§a[频道覆盖] §f" + String.join(" §7/ §f", ids)
-                + " §a→ §f" + n + " 频道 §7（以本次为准；附近的网络已触发重新寻路）"));
+                + " §a→ §f" + n + " 频道 §7（以本次为准；附近的网络已触发重新寻路）"
+                + (n == 0 ? " §c[注意] 0 目前等同 1（零频道需要改 thunderbolt 寻路，A 方案未启用）" : "")));
         return 1;
     }
 
