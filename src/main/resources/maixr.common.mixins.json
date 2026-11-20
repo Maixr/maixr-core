@@ -4,7 +4,9 @@
   "package": "com.maixr.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "AmethystGeodeFeatureMixin"
+    "AmethystGeodeFeatureMixin",
+    "GridNodeChannelMixin",
+    "PathingCalculationChannelMixin"
   ],
   "injectors": {
     "defaultRequire": 0

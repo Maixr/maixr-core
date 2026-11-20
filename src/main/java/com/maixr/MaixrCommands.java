@@ -56,6 +56,16 @@ public final class MaixrCommands {
                 .then(Commands.literal("list-remove").executes(c -> removeOnly(c.getSource())))
                 .then(Commands.literal("blackhole")
                         .then(Commands.literal("status").executes(c -> blackHoleStatus(c.getSource()))))
+                // ---- AE2 频道占用覆盖（按主手物品对应的方块/部件 id）----
+                .then(Commands.literal("channels")
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 64))
+                                        .executes(c -> channelsSet(c.getSource(),
+                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n")))))
+                        .then(Commands.literal("get").executes(c -> channelsGet(c.getSource())))
+                        .then(Commands.literal("remove").executes(c -> channelsRemove(c.getSource())))
+                        .then(Commands.literal("list").executes(c -> channelsList(c.getSource())))
+                        .then(Commands.literal("reload").executes(c -> channelsReload(c.getSource()))))
                 // ---- 其他模组 ----
                 .then(Commands.literal("list-create")
                         .then(Commands.argument("type", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -369,6 +379,71 @@ public final class MaixrCommands {
             }
             player.sendSystemMessage(clickable("输入" + i + ": " + sb));
         }
+        return 1;
+    }
+
+    // ============================================================
+    //  AE2 频道占用覆盖
+    // ============================================================
+
+    /** /maixr channels set <n>：把主手物品对应的方块/部件设为占用 n 个频道。 */
+    private static int channelsSet(CommandSourceStack source, int n) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        var ids = com.maixr.channel.ChannelOverrides.setFor(player.getMainHandItem(), n);
+        if (ids.isEmpty()) {
+            source.sendFailure(Component.literal("§c主手没有物品"));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal("§a[频道覆盖] §f" + String.join(" §7/ §f", ids)
+                + " §a→ §f" + n + " 频道 §7（重新寻路后生效）"));
+        return 1;
+    }
+
+    /** /maixr channels get：查看主手物品当前的频道占用。 */
+    private static int channelsGet(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        var ids = com.maixr.channel.ChannelOverrides.idsOf(player.getMainHandItem());
+        if (ids.isEmpty()) {
+            source.sendFailure(Component.literal("§c主手没有物品"));
+            return 0;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String id : ids) {
+            if (sb.length() > 0) {
+                sb.append("   ");
+            }
+            sb.append(id).append(" = ").append(com.maixr.channel.ChannelOverrides.channelsFor(id));
+        }
+        player.sendSystemMessage(Component.literal("§e[频道覆盖] §f" + sb));
+        return 1;
+    }
+
+    /** /maixr channels remove：移除主手物品的覆盖。 */
+    private static int channelsRemove(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        var ids = com.maixr.channel.ChannelOverrides.removeFor(player.getMainHandItem());
+        player.sendSystemMessage(Component.literal(ids.isEmpty() ? "§c主手没有物品"
+                : "§a[频道覆盖] 已移除：§f" + String.join(", ", ids) + " §7（恢复默认 1）"));
+        return 1;
+    }
+
+    /** /maixr channels list：列出全部覆盖。 */
+    private static int channelsList(CommandSourceStack source) {
+        var map = com.maixr.channel.ChannelOverrides.snapshot();
+        if (map.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("§7[频道覆盖] 当前没有覆盖项"), false);
+            return 0;
+        }
+        map.forEach((id, n) -> source.sendSuccess(
+                () -> Component.literal("§f" + id + " §a→ §f" + n), false));
+        return map.size();
+    }
+
+    /** /maixr channels reload：从 config/maixr-channels.json 重新读取。 */
+    private static int channelsReload(CommandSourceStack source) {
+        com.maixr.channel.ChannelOverrides.reload();
+        source.sendSuccess(() -> Component.literal("§a[频道覆盖] 已重载，共 "
+                + com.maixr.channel.ChannelOverrides.snapshot().size() + " 项"), false);
         return 1;
     }
 
