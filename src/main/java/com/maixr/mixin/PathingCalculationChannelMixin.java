@@ -33,6 +33,10 @@ public abstract class PathingCalculationChannelMixin {
     @Final
     private Set<GridNode> channelNodes;
 
+    /** 控制器界面显示的「已用频道」来自这里（原逻辑每个设备 +1），必须同步按 N 计。 */
+    @Shadow
+    private int channelsInUse;
+
     @Inject(method = "tryUseChannel", at = @At("HEAD"), cancellable = true)
     private void maixr$tryUseChannel(GridNode start, CallbackInfoReturnable<Boolean> cir) {
         int n = ChannelOverrides.channelsForOwner(start.getOwner());
@@ -53,6 +57,8 @@ public abstract class PathingCalculationChannelMixin {
             channelBottlenecks.addTo(node, n);
         }
         channelNodes.add(start);
+        // propagateAssignments 后面还会为这个节点 +1，这里先补 N-1，最终 channelsInUse += N
+        this.channelsInUse += n - 1;
         cir.setReturnValue(true);
     }
 }
