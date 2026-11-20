@@ -15,7 +15,8 @@ public final class MaixrBlockEntities {
                     () -> BlockEntityType.Builder.of(MaixrDollBlockEntity::new,
                             MaixrMod.SKIN_DOLL.get(),
                             MaixrMod.SKIN_DOLL_MAGA.get(),
-                            MaixrMod.SKIN_DOLL_MAX.get()).build(null));
+                            MaixrMod.SKIN_DOLL_MAX.get(),
+                            MaixrMod.MILK_DOLL.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TruthDollBlockEntity>> TRUTH_DOLL =
             BLOCK_ENTITIES.register("truth_doll",

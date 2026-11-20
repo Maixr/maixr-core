@@ -91,6 +91,22 @@ public class MaixrMod {
     public static final DeferredHolder<Item, Item> SKIN_DOLL_MAX_ITEM = ITEMS.register("maixr_skin_doll_max",
             () -> new MaixrDollItem(SKIN_DOLL_MAX.get(), new Item.Properties()));
 
+    /**
+     * 牛奶：可佩戴（戴上给饱和 III）、可食用（潜行右键，恢复 100 点饱食度与饱和度）。
+     */
+    public static final DeferredHolder<Block, Block> MILK_DOLL = BLOCKS.register("milk_doll",
+            () -> new SkinDollBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5F)
+                    .sound(SoundType.WOOL)
+                    .lightLevel(state -> 8)
+                    .noOcclusion()));
+    public static final DeferredHolder<Item, Item> MILK_DOLL_ITEM = ITEMS.register("milk_doll",
+            () -> new MilkDollItem(MILK_DOLL.get(), new Item.Properties().food(
+                    new net.minecraft.world.food.FoodProperties.Builder()
+                            .nutrition(100)
+                            .saturationModifier(1.0F)
+                            .build())));
+
     /** 真理玩偶：样式与 Maixr 玩偶一致；佩戴/手持时玩家死亡触发不死图腾保护。 */
     public static final DeferredHolder<Block, Block> TRUTH_DOLL = BLOCKS.register("truth_doll",
             () -> new TruthSkinDollBlock(BlockBehaviour.Properties.of()
@@ -124,6 +140,7 @@ public class MaixrMod {
         return item == SKIN_DOLL_ITEM.get()
                 || item == SKIN_DOLL_MAGA_ITEM.get()
                 || item == SKIN_DOLL_MAX_ITEM.get()
+                || item == MILK_DOLL_ITEM.get()
                 || item == TRUTH_DOLL_ITEM.get()
                 || item == MEMORY_TOMORROW_DOLL_ITEM.get();
     }
@@ -141,6 +158,7 @@ public class MaixrMod {
                         output.accept(SKIN_DOLL_ITEM.get());
                         output.accept(SKIN_DOLL_MAGA_ITEM.get());
                         output.accept(SKIN_DOLL_MAX_ITEM.get());
+                        output.accept(MILK_DOLL_ITEM.get());
                         output.accept(TRUTH_DOLL_ITEM.get());
                         output.accept(MEMORY_TOMORROW_DOLL_ITEM.get());
                     })

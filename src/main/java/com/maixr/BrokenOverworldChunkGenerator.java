@@ -15,7 +15,12 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 import java.util.Map;
@@ -143,23 +148,110 @@ public class BrokenOverworldChunkGenerator extends NoiseBasedChunkGenerator {
     }
 
     /**
+     * 世界生成越界读的<b>诊断计数</b>（按结构 id 分桶）—— 供日志/指令统计用。
+     */
+    public static final Map<String, Integer> DECORATION_OUT_OF_BOUNDS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 前 N 次越界打完整日志，之后只计数（防刷屏）。 */
+    private static final int MAX_LOGGED_OUT_OF_BOUNDS = 50;
+
+    private static final java.util.concurrent.atomic.AtomicInteger LOGGED_OUT_OF_BOUNDS =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** 是否是 {@code WorldGenRegion} 越界读（"Requested chunk unavailable during world generation"）。 */
+    private static boolean isRegionBoundsError(Throwable t) {
+        String msg = t.getMessage();
+        return msg != null && msg.contains("Requested chunk unavailable");
+    }
+
+    /**
      * 生物群系装饰 —— <b>照常跑（结构在这里落地，绝不能跳过）</b>，
      * 链尾追加确定性材质 dressing（震中幽匿侵蚀 / 碎屑带天空石结晶）。
      *
-     * <p>历史教训（v2）：在这里对"虚空区块" return 会连结构一起跳过 ——
-     * {@code applyBiomeDecoration} 正是结构真正写方块的地方，跳过它 =
-     * 半座村庄从未被放置。</p>
+     * <h2>v6.3：定向越界读防线（与 v6.1 被移除的那层不同）</h2>
      *
-     * <p>历史注记：v6.1 之前这里包过一层 catch(RuntimeException)「天空结构越界读
-     * 防线」（防超大 jigsaw 结构越界读炸生成）。v6.2 按需求移除——它把 SkyStone
-     * ClusterFeature 的越界读 bug 吞成"全图不生成"，静默失败比崩溃更难排查；
-     * 异常现在直接炸穿，fail fast。</p>
+     * <p>v6.2 的结论"catch 会把越界读吞成静默失败"仍然成立，所以这层<b>不是</b>
+     * 宽泛的 {@code catch(RuntimeException)}：</p>
+     * <ul>
+     *   <li>只吞 {@link IllegalStateException}，且 message 必须含
+     *       {@code "Requested chunk unavailable"}（{@code WorldGenRegion.getChunk} 越界）；</li>
+     *   <li>其它任何异常原样 {@code throw} —— 真正的 bug 依旧 fail-fast；</li>
+     *   <li>每次越界都记日志：区块坐标 + 本区块登记的全部结构 id + pieces 数 +
+     *       跨区块跨度 spanX/spanZ + Y 范围，并按结构 id 累加到
+     *       {@link #DECORATION_OUT_OF_BOUNDS} —— 可据此定位"哪个结构太大"。</li>
+     * </ul>
+     *
+     * <p>为什么要兜住：越界读会让整块区块生成失败，c2me 会把失败区块当"未完成"反复重试，
+     * 实测连锁拖垮相邻 7 个区块（{@code Error upgrading chunk [89..95, -58]}），
+     * 服务器掉到 18 TPS、单次卡 22 秒并连出多份 crash report。</p>
      */
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        super.applyBiomeDecoration(level, chunk, structureManager);
+        try {
+            super.applyBiomeDecoration(level, chunk, structureManager);
+        } catch (IllegalStateException e) {
+            if (!isRegionBoundsError(e)) {
+                throw e;                        // ★ 非越界读 → 原样炸穿，保持 fail-fast
+            }
+            reportOutOfBounds(level, chunk, e);
+        }
         // ★ 材质 dressing（design D4）：装饰完成后的链尾确定性逐方块置换
         //   （震中幽匿侵蚀 / 碎屑带天空石结晶；潜声装置禁令见 MaixrDressingPass）
         MaixrDressingPass.run(level, chunk);
+    }
+
+    /** 记录一次越界读：按结构 id 计数 + 限流打日志。 */
+    private static void reportOutOfBounds(WorldGenLevel level, ChunkAccess chunk, IllegalStateException e) {
+        ChunkPos chunkPos = chunk.getPos();
+        StringBuilder detail = new StringBuilder();
+        int candidates = 0;
+        try {
+            for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
+                StructureStart start = entry.getValue();
+                if (start == null || !start.isValid()) {
+                    continue;
+                }
+                String id;
+                try {
+                    id = String.valueOf(level.registryAccess()
+                            .registryOrThrow(Registries.STRUCTURE).getKey(entry.getKey()));
+                } catch (Throwable t) {
+                    id = entry.getKey().getClass().getSimpleName();
+                }
+                int minCX = Integer.MAX_VALUE, maxCX = Integer.MIN_VALUE;
+                int minCZ = Integer.MAX_VALUE, maxCZ = Integer.MIN_VALUE;
+                int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+                for (StructurePiece piece : start.getPieces()) {
+                    BoundingBox b = piece.getBoundingBox();
+                    minCX = Math.min(minCX, b.minX() >> 4);
+                    maxCX = Math.max(maxCX, b.maxX() >> 4);
+                    minCZ = Math.min(minCZ, b.minZ() >> 4);
+                    maxCZ = Math.max(maxCZ, b.maxZ() >> 4);
+                    minY = Math.min(minY, b.minY());
+                    maxY = Math.max(maxY, b.maxY());
+                }
+                candidates++;
+                DECORATION_OUT_OF_BOUNDS.merge(id, 1, Integer::sum);
+                detail.append("\n    - ").append(id)
+                        .append(" pieces=").append(start.getPieces().size())
+                        .append(" spanX=").append(maxCX - minCX + 1)
+                        .append(" spanZ=").append(maxCZ - minCZ + 1)
+                        .append(" y=").append(minY).append("..").append(maxY);
+            }
+        } catch (Throwable t) {
+            detail.append("\n    (结构枚举时出错: ").append(t).append(')');
+        }
+        if (candidates == 0) {
+            detail.append("\n    （本区块 getAllStarts() 为空 —— 越界可能来自特征/其它生成器，而不是结构）");
+        }
+        int n = LOGGED_OUT_OF_BOUNDS.getAndIncrement();
+        if (n < MAX_LOGGED_OUT_OF_BOUNDS) {
+            MaixrMod.LOGGER.error("[破碎生成] 区块 ({}, {}) 装饰越界读被跳过 —— 候选结构 {} 个:{}",
+                    chunkPos.x, chunkPos.z, candidates, detail, e);
+        } else if (n == MAX_LOGGED_OUT_OF_BOUNDS) {
+            MaixrMod.LOGGER.error("[破碎生成] 越界读已超过 {} 次，后续只计数（统计见 DECORATION_OUT_OF_BOUNDS）",
+                    MAX_LOGGED_OUT_OF_BOUNDS);
+        }
     }
 }

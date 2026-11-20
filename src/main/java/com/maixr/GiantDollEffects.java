@@ -29,6 +29,9 @@ public final class GiantDollEffects {
     /** 已由本模组施加夜视的玩家（弱引用，玩家对象释放后自动回收）。 */
     private static final Map<UUID, Boolean> APPLIED = new WeakHashMap<>();
 
+    /** 已由本模组施加「饱和」的玩家（牛奶玩偶）。 */
+    private static final Map<UUID, Boolean> APPLIED_SATURATION = new WeakHashMap<>();
+
     private GiantDollEffects() {
     }
 
@@ -47,6 +50,14 @@ public final class GiantDollEffects {
             APPLIED.put(player.getUUID(), Boolean.TRUE);
         } else if (APPLIED.remove(player.getUUID()) != null) {
             player.removeEffect(MobEffects.NIGHT_VISION);
+        }
+
+        // 牛奶玩偶：戴上给饱和 III，摘下立即移除（只删我们自己给的那一份）
+        if (head.is(MaixrMod.MILK_DOLL_ITEM.get())) {
+            player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 400, 2, false, false, true));
+            APPLIED_SATURATION.put(player.getUUID(), Boolean.TRUE);
+        } else if (APPLIED_SATURATION.remove(player.getUUID()) != null) {
+            player.removeEffect(MobEffects.SATURATION);
         }
     }
 }
