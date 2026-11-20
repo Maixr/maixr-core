@@ -43,15 +43,10 @@ public final class ChannelTooltipEvents {
             return;
         }
         int override = ChannelOverrides.overrideFor(stack);
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        boolean ae2Related = override > 1
-                || stack.getItem() instanceof IPartItem<?>
-                || AE2_NAMESPACES.contains(id.getNamespace());
-        if (!ae2Related) {
-            return;
+        if (override <= 0) {
+            return;   // ★ 没显式设置过（含默认 1）就不显示
         }
-        int channels = override > 1 ? override : 1;
-        event.getToolTip().add(Component.literal("占用频道数：" + channels)
+        event.getToolTip().add(Component.literal("占用频道数：" + override)
                 .withStyle(style -> style.withColor(LIGHT_PURPLE)));
     }
 }

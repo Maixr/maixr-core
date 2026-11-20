@@ -65,7 +65,8 @@ public final class MaixrCommands {
                         .then(Commands.literal("get").executes(c -> channelsGet(c.getSource())))
                         .then(Commands.literal("remove").executes(c -> channelsRemove(c.getSource())))
                         .then(Commands.literal("list").executes(c -> channelsList(c.getSource())))
-                        .then(Commands.literal("reload").executes(c -> channelsReload(c.getSource()))))
+                        .then(Commands.literal("reload").executes(c -> channelsReload(c.getSource())))
+                        .then(Commands.literal("dump").executes(c -> channelsDump(c.getSource()))))
                 // ---- 其他模组 ----
                 .then(Commands.literal("list-create")
                         .then(Commands.argument("type", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -422,6 +423,27 @@ public final class MaixrCommands {
                     }
                 }
             }
+            // 兜底：扫附近已加载区块里的「网络设备方块实体」（电缆总成里的部件扫不到，但方块设备能扫到）
+            var chunkSource = level.getChunkSource();
+            int ccx = base.getX() >> 4;
+            int ccz = base.getZ() >> 4;
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    var chunk = chunkSource.getChunkNow(ccx + dx, ccz + dz);
+                    if (chunk == null) {
+                        continue;
+                    }
+                    for (var be : chunk.getBlockEntities().values()) {
+                        if (be instanceof appeng.me.helpers.IGridConnectedBlockEntity g) {
+                            g.getMainNode().ifPresent((grid, node) -> {
+                                if (done.add(grid)) {
+                                    grid.getPathingService().repath();
+                                }
+                            });
+                        }
+                    }
+                }
+            }
         } catch (Throwable t) {
             com.maixr.MaixrMod.LOGGER.warn("[频道覆盖] 触发重新寻路失败（不影响覆盖表本身）：{}", t.toString());
         }
@@ -465,6 +487,48 @@ public final class MaixrCommands {
         map.forEach((id, n) -> source.sendSuccess(
                 () -> Component.literal("§f" + id + " §a→ §f" + n), false));
         return map.size();
+    }
+
+    /** /maixr channels dump：列出手边网络里每个节点的 owner / 解析出的 id / 覆盖值 / 实际占用。 */
+    private static int channelsDump(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        var level = player.serverLevel();
+        var base = player.blockPosition();
+        java.util.Map<Object, appeng.api.networking.IGrid> grids = new java.util.IdentityHashMap<>();
+        for (var pos : net.minecraft.core.BlockPos.betweenClosed(base.offset(-8, -8, -8), base.offset(8, 8, 8))) {
+            var host = appeng.api.networking.GridHelper.getNodeHost(level, pos);
+            if (host == null) {
+                continue;
+            }
+            for (var side : net.minecraft.core.Direction.values()) {
+                var node = host.getGridNode(side);
+                if (node != null && node.getGrid() != null) {
+                    grids.put(node.getGrid(), node.getGrid());
+                }
+            }
+        }
+        if (grids.isEmpty()) {
+            source.sendFailure(Component.literal("§c附近 8 格内没有找到 AE2 网络"));
+            return 0;
+        }
+        int shown = 0;
+        for (var grid : grids.values()) {
+            for (var node : grid.getNodes()) {
+                Object owner = node.getOwner();
+                String id = com.maixr.channel.ChannelOverrides.idOfOwner(owner);
+                int ov = id == null ? 0 : (com.maixr.channel.ChannelOverrides.isExplicit(id)
+                        ? com.maixr.channel.ChannelOverrides.channelsFor(id) : 0);
+                String line = "§7" + (owner == null ? "null" : owner.getClass().getSimpleName())
+                        + " §fid=" + (id == null ? "?" : id)
+                        + " §a覆盖=" + (ov > 0 ? ov : "-")
+                        + " §eused=" + node.getUsedChannels() + "/" + node.getMaxChannels();
+                player.sendSystemMessage(Component.literal(line));
+                shown++;
+            }
+        }
+        final int n = shown;
+        source.sendSuccess(() -> Component.literal("§a[频道覆盖] 共 " + n + " 个节点"), false);
+        return shown;
     }
 
     /** /maixr channels reload：从 config/maixr-channels.json 重新读取。 */

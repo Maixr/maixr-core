@@ -57,9 +57,7 @@ public final class ChannelOverrides {
             JsonObject obj = JsonParser.parseString(txt).getAsJsonObject();
             for (String key : obj.keySet()) {
                 int v = obj.get(key).getAsInt();
-                if (v > 1) {
-                    MAP.put(key, v);
-                }
+                MAP.put(key, Math.max(1, v));   // ★ 显式设置的 1 也要保留（用于 tooltip 提示）
             }
         } catch (Exception e) {
             com.maixr.MaixrMod.LOGGER.warn("[频道覆盖] 读取 {} 失败：{}", p, e.toString());
@@ -124,29 +122,43 @@ public final class ChannelOverrides {
         return ids;
     }
 
-    /** 设置主手物品所有 id 的频道占用，返回写入的 id 列表。 */
+    /** 设置主手物品所有 id 的频道占用（含 1：表示「显式设为默认」），返回写入的 id 列表。 */
     public static java.util.List<String> setFor(ItemStack stack, int channels) {
         java.util.List<String> ids = idsOf(stack);
         for (String id : ids) {
-            if (channels <= 1) {
-                MAP.remove(id);
-            } else {
-                MAP.put(id, channels);
-            }
+            MAP.put(id, Math.max(1, channels));
         }
         save();
         return ids;
     }
 
-    /** 物品当前的覆盖值；没有任何覆盖时返回 0（&le;1 都视为未覆盖）。 */
+    /** 是否被显式设置过（包含设为 1）。 */
+    public static boolean isExplicit(String id) {
+        if (!loaded) {
+            reload();
+        }
+        return id != null && MAP.containsKey(id);
+    }
+
+    /** 物品被显式设置的频道数；没设置过返回 0。 */
     public static int overrideFor(ItemStack stack) {
         for (String id : idsOf(stack)) {
-            int v = channelsFor(id);
-            if (v > 1) {
-                return v;
+            if (isExplicit(id)) {
+                return Math.max(1, MAP.get(id));
             }
         }
         return 0;
+    }
+
+    /** owner -> 频道 id（方块用方块 id，部件用部件物品 id）。 */
+    public static String idOfOwner(Object owner) {
+        if (owner instanceof BlockEntity be) {
+            return BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).toString();
+        }
+        if (owner instanceof IPart part) {
+            return BuiltInRegistries.ITEM.getKey(part.getPartItem().asItem()).toString();
+        }
+        return null;
     }
 
     public static java.util.List<String> removeFor(ItemStack stack) {
