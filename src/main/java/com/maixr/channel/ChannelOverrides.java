@@ -35,6 +35,9 @@ public final class ChannelOverrides {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Map<String, Integer> MAP = new ConcurrentHashMap<>();
+    /** 被 /maixr channels hide 隐藏 tooltip 提示的 id（文件里以 "hide:<id>" 形式存）。 */
+    private static final java.util.Set<String> HIDDEN = ConcurrentHashMap.newKeySet();
+    private static final String HIDE_PREFIX = "hide:";
     private static volatile boolean loaded = false;
 
     private ChannelOverrides() {
@@ -47,6 +50,7 @@ public final class ChannelOverrides {
     /** 读盘（幂等；首次使用时也会自动调用）。 */
     public static synchronized void reload() {
         MAP.clear();
+        HIDDEN.clear();
         loaded = true;
         Path p = file();
         if (!Files.exists(p)) {
@@ -57,7 +61,11 @@ public final class ChannelOverrides {
             JsonObject obj = JsonParser.parseString(txt).getAsJsonObject();
             for (String key : obj.keySet()) {
                 int v = obj.get(key).getAsInt();
-                MAP.put(key, Math.max(0, v));   // ★ 显式设置（含 0 和 1）都要保留，用于 tooltip 提示
+                if (key.startsWith(HIDE_PREFIX)) {
+                    HIDDEN.add(key.substring(HIDE_PREFIX.length()));   // tooltip 隐藏标记
+                } else {
+                    MAP.put(key, Math.max(0, v));   // ★ 显式设置（含 0 和 1）都要保留，用于 tooltip 提示
+                }
             }
         } catch (Exception e) {
             com.maixr.MaixrMod.LOGGER.warn("[频道覆盖] 读取 {} 失败：{}", p, e.toString());
@@ -71,6 +79,9 @@ public final class ChannelOverrides {
             JsonObject obj = new JsonObject();
             for (Map.Entry<String, Integer> e : new TreeMap<>(MAP).entrySet()) {
                 obj.addProperty(e.getKey(), e.getValue());
+            }
+            for (String id : new TreeMap<>(HIDDEN.stream().collect(java.util.stream.Collectors.toMap(x -> x, x -> 0))).keySet()) {
+                obj.addProperty(HIDE_PREFIX + id, 1);
             }
             Files.writeString(p, GSON.toJson(obj));
         } catch (IOException e) {
@@ -120,6 +131,34 @@ public final class ChannelOverrides {
             }
         }
         return ids;
+    }
+
+    /** 物品的 tooltip 是否被隐藏。 */
+    public static boolean isHidden(ItemStack stack) {
+        if (!loaded) {
+            reload();
+        }
+        for (String id : idsOf(stack)) {
+            if (HIDDEN.contains(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 切换 tooltip 隐藏；返回切换后的状态（true=已隐藏）。 */
+    public static boolean toggleHidden(ItemStack stack) {
+        java.util.List<String> ids = idsOf(stack);
+        boolean hide = !isHidden(stack);
+        for (String id : ids) {
+            if (hide) {
+                HIDDEN.add(id);
+            } else {
+                HIDDEN.remove(id);
+            }
+        }
+        save();
+        return hide;
     }
 
     /** 设置主手物品所有 id 的频道占用（含 1：表示「显式设为默认」），返回写入的 id 列表。 */

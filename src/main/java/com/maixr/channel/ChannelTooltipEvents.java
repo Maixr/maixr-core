@@ -42,6 +42,9 @@ public final class ChannelTooltipEvents {
         if (stack.isEmpty()) {
             return;
         }
+        if (ChannelOverrides.isHidden(stack)) {
+            return;   // ★ /maixr channels hide 隐藏了提示
+        }
         int override = ChannelOverrides.overrideFor(stack);
         if (override <= 0) {
             return;   // ★ 没显式设置过（含默认 1）就不显示

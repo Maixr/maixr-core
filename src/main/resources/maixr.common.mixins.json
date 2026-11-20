@@ -18,7 +18,8 @@
     "TrinityDataCoreChannelMixin",
     "ECOCraftingSystemChannelMixin",
     "ECOComputationSystemChannelMixin",
-    "GridConnectedChannelMixin"
+    "GridConnectedChannelMixin",
+    "GridNodeMaxChannelsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

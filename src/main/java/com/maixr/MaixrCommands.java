@@ -66,7 +66,8 @@ public final class MaixrCommands {
                         .then(Commands.literal("remove").executes(c -> channelsRemove(c.getSource())))
                         .then(Commands.literal("list").executes(c -> channelsList(c.getSource())))
                         .then(Commands.literal("reload").executes(c -> channelsReload(c.getSource())))
-                        .then(Commands.literal("dump").executes(c -> channelsDump(c.getSource()))))
+                        .then(Commands.literal("dump").executes(c -> channelsDump(c.getSource())))
+                        .then(Commands.literal("hide").executes(c -> channelsHide(c.getSource()))))
                 // ---- 其他模组 ----
                 .then(Commands.literal("list-create")
                         .then(Commands.argument("type", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -488,6 +489,16 @@ public final class MaixrCommands {
         map.forEach((id, n) -> source.sendSuccess(
                 () -> Component.literal("§f" + id + " §a→ §f" + n), false));
         return map.size();
+    }
+
+    /** /maixr channels hide：切换主手物品 tooltip 里的「占用频道数」提示（不影响覆盖值）。 */
+    private static int channelsHide(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        boolean hidden = com.maixr.channel.ChannelOverrides.toggleHidden(player.getMainHandItem());
+        player.sendSystemMessage(Component.literal(hidden
+                ? "§7[频道覆盖] 已隐藏该物品的「占用频道数」提示"
+                : "§a[频道覆盖] 已恢复该物品的「占用频道数」提示"));
+        return hidden ? 1 : 0;
     }
 
     /** /maixr channels dump：列出手边网络里每个节点的 owner / 解析出的 id / 覆盖值 / 实际占用。 */
