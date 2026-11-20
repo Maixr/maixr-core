@@ -6,7 +6,18 @@
   "mixins": [
     "AmethystGeodeFeatureMixin",
     "GridNodeChannelMixin",
-    "PathingCalculationChannelMixin"
+    "PathingCalculationChannelMixin",
+    "InterfaceBlockEntityChannelMixin",
+    "InterfacePartChannelMixin",
+    "AENetworkedBlockEntityChannelMixin",
+    "AENetworkedPoweredBlockEntityChannelMixin",
+    "AEBasePartChannelMixin",
+    "QuantumCrafterChannelMixin",
+    "TianshuControllerChannelMixin",
+    "MatrixControllerChannelMixin",
+    "TrinityDataCoreChannelMixin",
+    "ECOCraftingSystemChannelMixin",
+    "ECOComputationSystemChannelMixin"
   ],
   "injectors": {
     "defaultRequire": 0
