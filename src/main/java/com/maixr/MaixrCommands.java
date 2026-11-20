@@ -394,9 +394,37 @@ public final class MaixrCommands {
             source.sendFailure(Component.literal("§c主手没有物品"));
             return 0;
         }
+        repathNear(player);
         player.sendSystemMessage(Component.literal("§a[频道覆盖] §f" + String.join(" §7/ §f", ids)
-                + " §a→ §f" + n + " 频道 §7（重新寻路后生效）"));
+                + " §a→ §f" + n + " 频道 §7（以本次为准；附近的网络已触发重新寻路）"));
         return 1;
+    }
+
+    /** 让玩家附近（±4 格）能扫到的网络重新寻路，使刚改的频道数立即生效。 */
+    private static void repathNear(ServerPlayer player) {
+        try {
+            var level = player.serverLevel();
+            var base = player.blockPosition();
+            java.util.Set<Object> done = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(base.offset(-4, -4, -4), base.offset(4, 4, 4))) {
+                var host = appeng.api.networking.GridHelper.getNodeHost(level, pos);
+                if (host == null) {
+                    continue;
+                }
+                for (var side : net.minecraft.core.Direction.values()) {
+                    var node = host.getGridNode(side);
+                    if (node == null || node.getGrid() == null) {
+                        continue;
+                    }
+                    var grid = node.getGrid();
+                    if (done.add(grid)) {
+                        grid.getPathingService().repath();
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            com.maixr.MaixrMod.LOGGER.warn("[频道覆盖] 触发重新寻路失败（不影响覆盖表本身）：{}", t.toString());
+        }
     }
 
     /** /maixr channels get：查看主手物品当前的频道占用。 */

@@ -199,6 +199,8 @@ public class MaixrMod {
         NeoForge.EVENT_BUS.register(EndGatewayBlackHole.class);
         // 放大版玩偶（MAGA/MAX）戴在头上：永久夜视，摘下即消失
         NeoForge.EVENT_BUS.register(GiantDollEffects.class);
+        // 频道覆盖提示：改过频道数的物品，tooltip 追加亮紫色「占用频道数：N」
+        NeoForge.EVENT_BUS.register(com.maixr.channel.ChannelTooltipEvents.class);
         // 网络包注册：1.21 要求走 RegisterPayloadHandlersEvent（不能用 SimpleChannel 手动注册）
         modBus.addListener(MaixrNetwork::register);
         LOGGER.info("Maixr Core (NeoForge 1.21.1) loaded.");

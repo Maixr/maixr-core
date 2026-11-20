@@ -138,6 +138,17 @@ public final class ChannelOverrides {
         return ids;
     }
 
+    /** 物品当前的覆盖值；没有任何覆盖时返回 0（&le;1 都视为未覆盖）。 */
+    public static int overrideFor(ItemStack stack) {
+        for (String id : idsOf(stack)) {
+            int v = channelsFor(id);
+            if (v > 1) {
+                return v;
+            }
+        }
+        return 0;
+    }
+
     public static java.util.List<String> removeFor(ItemStack stack) {
         java.util.List<String> ids = idsOf(stack);
         for (String id : ids) {
