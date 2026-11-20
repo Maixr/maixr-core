@@ -1,0 +1,30 @@
+{
+  "type": "neoecoae:integrated_working_station",
+  "energy": 20000,
+  "inputItems": [
+    {
+      "count": 1,
+      "item": "mekanismelements:dust_beryllium"
+    },
+    {
+      "count": 1,
+      "item": "neoecoae:energized_crystal_dust"
+    },
+    {
+      "count": 1,
+      "item": "mekanism_utilities:golden_redstone"
+    },
+    {
+      "count": 1,
+      "item": "neoecoae:aluminum_alloy_dust"
+    }
+  ],
+  "inputFluid": {
+    "amount": 100,
+    "id": "neoecoprototype:cryotheum_ice_cream"
+  },
+  "itemOutput": {
+    "count": 32,
+    "id": "neoecoprototype:simplify_green_crystal_matrix"
+  }
+}
