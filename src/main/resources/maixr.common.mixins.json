@@ -19,7 +19,10 @@
     "ECOCraftingSystemChannelMixin",
     "ECOComputationSystemChannelMixin",
     "GridConnectedChannelMixin",
-    "GridNodeMaxChannelsMixin"
+    "GridNodeMaxChannelsMixin",
+    "MekanismUpgradeCapMixin",
+    "MekanismFractionAnchorMixin",
+    "MekanismTooltipAnchorMixin"
   ],
   "injectors": {
     "defaultRequire": 0
