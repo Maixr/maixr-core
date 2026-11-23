@@ -40,6 +40,7 @@ import java.util.Optional;
  *   <tr><td>11%</td><td>下界小岛</td><td>{@code maixr:skyblock_nether}（玩家提供）</td></tr>
  *   <tr><td>11%</td><td>沙漠小岛</td><td>砂岩 + 仙人掌（程序生成）</td></tr>
  *   <tr><td>11%</td><td>水族馆</td><td><b>球形玻璃罩</b>，内部充满水 + 海带 + 多种珊瑚</td></tr>
+ *   <tr><td>—</td><td>苔藓水洞岛</td><td>{@code maixr:skyblock_lush}（权重 1.0，并入外岛权重池，约占 11.9%）</td></tr>
  * </table>
  */
 public final class SurfaceLakes {
@@ -96,8 +97,9 @@ public final class SurfaceLakes {
      * 下面两个数组并补回 0.05 的权重。</p>
      */
     private static final String[] EXTRA_TEMPLATES = {
-            "skyblock_cooking", "skyblock_anvi", "skyblock_frame"};
-    private static final double[] EXTRA_WEIGHTS = {0.8D, 0.4D, 0.2D};
+            "skyblock_cooking", "skyblock_anvi", "skyblock_frame", "skyblock_lush"};
+    /** 苔藓水洞岛权重 1.0 —— 与「普通岛每种 1.0」同权重（玩家 2026-11-23 裁定）。 */
+    private static final double[] EXTRA_WEIGHTS = {0.8D, 0.4D, 0.2D, 1.0D};
     /** 普通六型（水/梦/末地/下界/沙漠/水族馆）合计权重：每种 1.0。 */
     private static final double NORMAL_TOTAL_WEIGHT = 6.0D;
 
