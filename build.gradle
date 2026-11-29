@@ -77,11 +77,10 @@ def devModJars = [
         "libs/appliedenergistics2-19.2.18.jar",
         // 饰品佩戴：MaixrCurios / TruthTotemHandler 直接调用 CuriosApi（运行期有 isLoaded() 守卫）
         "libs/curios-neoforge-9.5.1+1.21.1.jar",
-        // 空岛生成器：继承它做「破碎空岛」生成器
-        "libs/[空岛建立者] SkyblockBuilder-21.1.37.jar",
-        // ↑ 上方模组的必需传递依赖：AE2 → guideme，SkyblockBuilder → libx
+        // ↑ 上方模组的必需传递依赖：AE2 → guideme
         "libs/guideme-21.1.19.jar",
-        "libs/LibX-1.21.1-6.0.15.jar",
+        // 注意：3.0.0 起破碎世界地形已拆到 AENX-BrokenWorld，本模组不再需要
+        // SkyblockBuilder / LibX（那两个 jar 已随地形一起移走）。
 ]
 
 dependencies {

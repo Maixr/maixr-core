@@ -6,31 +6,27 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   ## 项目是什么
-  Maixr Core —— Minecraft 整合包《Project Negentropy》的核心模组。
-  modid: maixr，版本 2.4.0；Java 21 + ModDevGradle 2.0.146 + NeoForge 21.1.234 + Minecraft 1.21.1。
-  构建：./gradlew build（需先备好本地 _maven/ 镜像与 libs/ 第三方 jar，见 .gitignore 与 README）。
-  产物：build/libs/MaixrCore-1.21.1-2.4.0.jar。
+  Maixr Core —— Minecraft 整合包《Project Negentropy》的玩偶与工具模组。
+  modid: maixr，版本 3.0.0；Java 21 + ModDevGradle 2.0.146 + NeoForge 21.1.234 + Minecraft 1.21.1。
+  构建：./gradlew build（需先备好 libs/ 第三方 jar，见 .gitignore 与 README）。
+  产物：build/libs/MaixrCore-1.21.1-3.0.0.jar。
+
+  ## ★ 模块边界（3.0.0 拆分）
+  破碎世界地形（碎裂场 / 天空结构 / 天隙矿脉 / 连桥 / 出生点接管）已于 3.0.0
+  整体拆到独立模组 AENX-BrokenWorld（modid 与命名空间均为 aenx_brokenworld）。
+  本模组不含任何 worldgen 代码、密度函数、Feature 或地形数据包。
+  capability broken-world-type 的规范已迁到 AENX-BrokenWorld 的 openspec/specs/。
+  本仓库不应再出现 aenx_brokenworld:* 之外的旧地形 id（maixr:broken_overworld 等已不存在）。
 
   ## 当前能力（全部已实现；代码在 src/main/java/com/maixr/）
-  - 破碎世界类型 maixr:broken（capability: broken-world-type）：
-    统一碎裂场主世界 BrokenOverworldChunkGenerator（全图统一碎裂水平
-    UNIFORM_BAND=2.0，无平静区、无渐变虚空；同种子同坐标确定性）；
-    碎裂在 vanilla 密度管线内求值（不覆写 fillFromNoise/buildSurface/applyCarvers，
-    旧「虚空区块跳过地形阶段」逻辑已随 v2 重写删除，主 spec 明文 MUST NOT 存在）；
-    天空结构 SkyStructurePlacer（1/100 区块、y≥201、dry-run 搬移校验、BIOMES 阶段 maskSkyReferences 屏蔽 Beardifier 地基）；
-    空域浮岩 SkyStoneClusterFeature（只生成天隙矿脉：origin y=-50~300、4x4 区块单元一道、96~224 格跨区块协作、
-    宿主按 y 分带 深板岩/石头/天空石 15%、矿石矿囊每囊独立抽种并按模组过滤）；
-    出生点由 BrokenSpawnSearch 接管（碎裂场掩码预筛 + 真实区块校验，仅新世界；开局空岛系统已移除）；
-    碎裂场仅作用于主世界（下界/末地为原版生成，broken_nether/broken_end 已删除）；
-    通行与补给：裂缝桥 CrackBridges（生成期常开、纯本区块）+ 碎片道路网 FragmentRoadNetwork
-    （bridgesEnabled 默认关、A* 寻路、SavedData 去重、tick 补建）+ 伴生岛 SurfaceLakes（六型确定性分派，全部悬空于 y=250~300，放置前查高空净空）；
-    悬空晶洞三层治理（mixin 生成拦截 / 生成期 VoidDebrisCleanup / 加载期 GeodeBlobCleanup，
-    geodeCleanupEnabled 默认关）；碎屑子层平滑抖动 Voronoi。
   - 玩偶接入 ME 网络（capability: doll-ae2-network）：
     MaixrDollBlockEntity extends AENetworkedBlockEntity（REQUIRE_CHANNEL + IGridTickable），
     每 1200 tick 产出 1 个自己进网络存储，满仓 100 tick 重试；TruthDollBlockEntity 只换产出物；
     MaixrAe2Integration 显式注册 IN_WORLD_GRID_NODE_HOST 能力；
     佩戴：Maixr 玩偶夜视；真理玩偶死亡触发不死图腾保护（头盔/Curios 头/副手/主手）并消耗 1 个。
+  - 「致回忆中的明日」双形态玩偶（capability: memory-tomorrow-doll）：
+    手持右键 / 佩戴按 R 变身，10s 创造飞行 + 速度 II，30s 冷却，变身语音，
+    客户端换肤走 PlayerInfoSkinMixin；变身状态用 attachment maixr:sam_transform。
   - 创造猪咪复制配方（capability: pigmee-duplication）：
     1 创造猪咪（ae2lt:creative_pigmee_fumo）+ 1 任意物品 → 复制 64 个，猪咪被消耗；
     NBT 里藏任何猪咪 id 的容器物品拒绝复制。
@@ -39,48 +35,36 @@ context: |
     （shaped/shapeless/烹饪五类/锻造/remove + Create/Mekanism/AE2 类型白名单，
     每条带 event.remove 覆盖行与 maixr: 配方 id）；recipe-ids / recipe-dump 查询；
     不依赖 KubeJS（只生成文本）。
-  - 人造排污/粉红鸟巢多方块机的 Forge 1.20.1 旧代码（原 _deferred_nest/）已整体删除
-    （依赖已被 NeoForge 移除的 LazyOptional；git 历史可查），如需重做须按 NeoForge 能力注册方式整套重写。
-  - 已整体移除的系统（不要再为其写规范）：伊甸工程、裂隙抉择、弧光 Boss、转化桌、故事物品、虚空凝尘。
+  - /maixr bench 生成性能基准（capability: maixr-bench-commands）：
+    随机传送采样 MSPT 峰值与恢复时间。★ 测量对象是破碎世界地形，需装有 AENX-BrokenWorld。
+  - 已整体移除的系统（不要再为其写规范）：伊甸工程、裂隙抉择、弧光 Boss、转化桌、故事物品、虚空凝尘；
+    人造排污/粉红鸟巢多方块机的 Forge 1.20.1 旧代码也已删除（依赖 NeoForge 移除的 LazyOptional）。
 
   ## 代码规范（1.21.1 移植沉淀的硬规则）
   - 网络包必须走 RegisterPayloadHandlersEvent 注册（1.21 禁止运行期注册）；net.minecraft.client.* 类引用只允许出现在
     com/maixr/client/ 与 @EventBusSubscriber(value = Dist.CLIENT) 中，专用服务端才能安全加载。
-  - 区块生成器注册表 Registries.CHUNK_GENERATOR 的值类型是 MapCodec<? extends ChunkGenerator>，
-    自定义生成器必须注册 MapCodec（声明成 Codec 会 ClassCastException，症状是创建世界页面卡住）。
   - 1.21 的 Block 家族必须实现 codec()（simpleCodec 最简）；Block#use 已拆成 useItemOn / useWithoutItem。
   - 物品 NBT 统一走 NbtCompat（DataComponents.CUSTOM_DATA）；getOrCreate 返回副本，改完必须 set 写回。
   - Curios 等可选依赖的调用必须有 ModList.isLoaded() 守卫（见 MaixrCurios）。
   - 注册统一在 MaixrMod 构造器里挂各 DeferredRegister 与事件监听。
 
+  ## 存档兼容红线
+  - 玩偶 / 配方 / 附件 / 网络包 id 必须保持 maixr:*（旧存档零迁移）：
+    maixr:maixr_skin_doll、maixr:truth_doll、maixr:memory_tomorrow_doll、
+    maixr:memory_doll_transform、maixr:sam_transform、maixr:truth_totem、
+    maixr:memory_doll_skin、maixr:memory_doll_hotkey、
+    maixr:maixr_skin_doll（配方）、maixr:creative_pigmee_duplication。
+  - 物品数据组件键 maixr_spin / maixr_sam、BE NBT 键 Spinning / Cooldown 不改名。
+  - config/maixr-common.toml 只剩 dollSoundEnabled。
+
   ## 依赖与构建
   - compileOnly libs/：appliedenergistics2-19.2.18.jar（必需依赖，mods.toml 里 ae2 required [19.2,)）、
-    curios-neoforge-9.5.1+1.21.1.jar（可选）、[空岛建立者] SkyblockBuilder-21.1.37.jar（可选；缺失时 maixr:overworld_broken 维度加载失败）。
-  - settings.gradle/build.gradle：本地 _maven 镜像必须排第一，并显式移除 neoforged.net 远程仓库（本机不可达）。
+    guideme-21.1.19.jar（AE2 传递依赖）、curios-neoforge-9.5.1+1.21.1.jar（可选）。
+    ★ 3.0.0 起不再需要 SkyblockBuilder / LibX（随地形拆走）。
+  - settings.gradle/build.gradle：本地 _maven 镜像必须排第一，并显式移除 neoforged.net 远程仓库（离线机不可达）。
 
   ## 文档规范
-  - README.md 只放功能概览与构建说明；设计与排查文档放 _docs/<主题>.md（如 破碎世界.md、玩偶接入AE2.md）。
-  - 文档中引用的常量值（虚空比例、产出间隔、概率等）必须与代码常量一致；改代码同步改文档。
+  - README.md 只放功能概览与构建说明；设计与排查文档放 _docs/<主题>.md（玩偶接入AE2.md、生成性能测量.md）。
+  - 地形设计文档 _docs/破碎世界.md 已随代码迁到 AENX-BrokenWorld。
+  - 文档中引用的常量值（产出间隔、概率等）必须与代码常量一致；改代码同步改文档。
   - 文档要记录"为什么这样做"与踩过的坑，保持与现行实现一致，过时章节删除或明确标注历史。
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing

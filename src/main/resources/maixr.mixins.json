@@ -4,8 +4,7 @@
   "package": "com.maixr.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "PlayerInfoSkinMixin",
-    "WorldCreationUiStateMixin"
+    "PlayerInfoSkinMixin"
   ],
   "injectors": {
     "defaultRequire": 1

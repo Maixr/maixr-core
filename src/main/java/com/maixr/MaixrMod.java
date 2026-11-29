@@ -14,11 +14,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
@@ -26,13 +23,18 @@ import org.slf4j.Logger;
 /**
  * Maixr Core（NeoForge 1.21.1）：
  * <ul>
- *   <li>「破碎」世界类型（{@code maixr:broken}）—— 逐方块碎裂场（静滞四带渐变 +
- *       裂缝噪声 + Voronoi 板块 + 震中）三维度应用 + 天空结构 + 空域浮岩；
- *       出生/复活走原版逻辑（平静区地表，开局空岛系统已移除）</li>
- *   <li>玩偶（fumo）：Maixr 皮肤玩偶 / 真理玩偶，可接入 AE2 ME 网络（占频道、每分钟产出）</li>
+ *   <li>玩偶（fumo）：Maixr 皮肤玩偶 / 真理玩偶 / 「致回忆中的明日」，
+ *       可接入 AE2 ME 网络（占频道、每分钟产出）</li>
  *   <li>创造猪咪复制配方（消耗版）</li>
+ *   <li>{@code /maixr} 配方脚本生成命令与 {@code /maixr bench} 基准</li>
  * </ul>
- * 其余系统（伊甸工程 / 裂隙抉择 / 弧光 Boss / 转化桌 / 故事物品 / 虚空凝尘等）已整体移除。
+ *
+ * <p>★ <b>「破碎」世界类型已于 3.0.0 拆到独立模组 AENX-BrokenWorld</b>
+ * （modid {@code aenx_brokenworld}）。本模组不再注册区块生成器、密度函数与地形 Feature；
+ * 若存档使用了破碎世界，必须同时安装 AENX-BrokenWorld，旧存档另需跑
+ * {@code _tools/migrate_maixr_save.py} 迁移命名空间。</p>
+ *
+ * <p>其余系统（伊甸工程 / 裂隙抉择 / 弧光 Boss / 转化桌 / 故事物品 / 虚空凝尘等）已整体移除。</p>
  */
 @Mod(MaixrMod.MODID)
 public class MaixrMod {
@@ -43,14 +45,6 @@ public class MaixrMod {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, MODID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER, MODID);
-    /** 世界生成 Feature（空域浮岩） */
-    public static final DeferredRegister<Feature<?>> FEATURES =
-            DeferredRegister.create(BuiltInRegistries.FEATURE, MODID);
-
-    /** 空域里的天隙矿脉：宿主 stone/deepslate/ae2:sky_stone_block + 内嵌矿石矿囊 */
-    public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> SKY_STONE_CLUSTER =
-            FEATURES.register("sky_stone_cluster", () -> new SkyStoneClusterFeature(
-                    NoneFeatureConfiguration.CODEC));
 
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -118,41 +112,25 @@ public class MaixrMod {
      * 不再需要 {@code FMLJavaModLoadingContext.get().getModEventBus()}。
      */
     public MaixrMod(IEventBus modBus, net.neoforged.fml.ModContainer container) {
-        // 配置：config/maixr-common.toml（玩偶音效开关 + 统一碎裂水平）
+        // 配置：config/maixr-common.toml（玩偶变身语音开关）
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, MaixrConfig.SPEC);
-        // uniformBand 静态缓存刷新（值恒等缓存，见 MaixrConfig#refreshCache）：
-        // 密度热路径不再逐点走 ConfigValue.get（JFR 实测 ~4-6% worker 时间）
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading e) -> MaixrConfig.refreshCache(e.getConfig()));
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading e) -> MaixrConfig.refreshCache(e.getConfig()));
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
-        FEATURES.register(modBus);
         SOUND_EVENTS.register(modBus);
         MaixrBlockEntities.register(modBus);
         // 致回忆中的明日：变身状态附件（跨重登持久，死亡清除）
         MemoryDollTransforms.register(modBus);
         // AE2：两个玩偶方块实体必须显式注册「网络节点宿主」能力，否则线缆连不上
         modBus.addListener(MaixrAe2Integration::registerCapabilities);
-        // 碎片连桥：区块加载后由碎片道路网建桥（生成阶段建桥会因跨区块读高度而崩服）
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(MaixrBridgeEvents::onChunkLoad);
-        // 道路网重试队列：服务端 tick 尾补建「邻区块未加载」的碎片（队列空时零开销）
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) ->
-                        event.getServer().getAllLevels().forEach(FragmentRoadNetwork::tick));
         // /maixr list-recipe / list-recipeless —— 从快捷栏+副手生成 KubeJS 配方脚本（点击复制）
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(MaixrCommands::register);
-        MaixrChunkGenerators.register(modBus);
-        // 自定义密度函数类型（破碎世界碎裂场：noise_settings JSON 引用 maixr:xxx）
-        MaixrDensityFunctions.register(modBus);
-        // 破碎世界出生点接管（两段挂点都在游戏总线：CreateSpawnPosition 只取消
-        // vanilla 搜索，真正的三级搜索延后到 ServerStarted —— 见 BrokenSpawnSearch）
-        NeoForge.EVENT_BUS.addListener(BrokenSpawnSearch::onCreateSpawnPosition);
-        NeoForge.EVENT_BUS.addListener(BrokenSpawnSearch::onServerStarted);
         // 网络包注册：1.21 要求走 RegisterPayloadHandlersEvent（不能用 SimpleChannel 手动注册）
         modBus.addListener(MaixrNetwork::register);
-        LOGGER.info("Maixr Core (NeoForge 1.21.1) loaded.");
+        LOGGER.info("Maixr Core (NeoForge 1.21.1) loaded. 破碎世界地形由 AENX-BrokenWorld 提供。");
     }
 
 }
