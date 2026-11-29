@@ -1,182 +1,106 @@
 # Maixr Core
 
-NeoForge **1.21.1** 整合包《Project Negentropy》的核心模组。
+NeoForge **1.21.1** 整合包《Project Negentropy》的核心模组 —— 玩偶（fumo）与开发工具集。
 
 - **modid**：`maixr`
-- **版本**：2.4.0
+- **版本**：3.0.0
 - **依赖**：Minecraft 1.21.1、NeoForge（mods.toml 要求 ≥21.1.0，开发环境 21.1.234）、
   **AE2 19.2+**（必需，玩偶接网络功能）；
-  Curios（可选，缺失时佩戴自动回退原版头盔槽）、
-  SkyblockBuilder（可选，缺失时 `maixr:overworld_broken` 维度加载失败，其余功能不受影响）
+  Curios（可选，缺失时佩戴自动回退原版头盔槽）
+
+---
+
+## ⚠️ 3.0.0 破坏性变更：破碎世界地形已拆出
+
+**「破碎」世界类型（碎裂场 / 天空结构 / 天隙矿脉 / 连桥 / 出生点接管）已整体拆到独立模组
+[AENX-BrokenWorld](https://github.com/tomorrow325/AENX-BrokenWorld)**
+（modid `aenx_brokenworld`，命名空间同名）。
+
+| 情况 | 要做的事 |
+|---|---|
+| 只是用玩偶 / `/maixr` 命令，不玩破碎世界 | 直接升到 3.0.0，无需其他操作 |
+| 有破碎世界存档（2.4.0 及以前） | 装 AENX-BrokenWorld + 跑 `_tools/migrate_maixr_save.py` 迁移存档 |
+| 要新开破碎世界 | 装 AENX-BrokenWorld，世界类型选「破碎」 |
+
+**为什么必须迁移**：地形 id 从 `maixr:` 改成 `aenx_brokenworld:`，而 NeoForge 1.21.1
+已移除 `MissingMappingsEvent`（1.20.5+ 删除），无法在加载时自动重映射。不迁移的话
+世界会因为找不到生成器而拒绝加载。
+
+迁移工具、详细步骤与配置迁移表见 **[AENX-BrokenWorld 的 README](https://github.com/tomorrow325/AENX-BrokenWorld#从-maixr-core-240-升级重要)**。
+
+**没有受到影响的东西**：玩偶的方块 / 物品 / 方块实体 / 音效 / 配方 / 变身附件 id
+全部保持 `maixr:*`，旧存档里的玩偶和配方书条目照常可用；`config/maixr-common.toml`
+也仍在原位（只剩 `dollSoundEnabled`）。
 
 ---
 
 ## 主要功能
 
-### 1. 破碎世界类型（`maixr:broken`）
+### 1. 玩偶（fumo）
 
-逐方块**碎裂场**生成的破碎世界（**碎裂场仅作用于主世界**；下界/末地为原版生成）：
+皮肤为 `maixr:maixr_skin_doll` 与 `maixr:truth_doll`。
 
-**全图统一碎裂水平**（无安全平静区）：裂缝毛边网络 + 板块碎裂散落 +
-垂直漂移与断层错位，任何坐标的碎裂强度一致。
+- 每只玩偶占用 1 个 AE2 频道；接上网络后**每分钟**产出一份自身副本，直接写入网络存储
+- 存储满时每 5 秒重试；无频道或无网络电力时暂停产出
+- Maixr 玩偶佩戴时提供夜视；真理玩偶在任意槽位都能触发不死图腾保护
+- 空手右键切换旋转动画
 
-碎裂场随种子变化（同种子内同坐标永远一致）；震中区域炸坑状加重侵蚀
-（幽匿块/脉络，**绝不生成潜声装置**）；保证一座「被炸毁的倒数第二基地」
-叙事地标震中（静滞锚点东北 45°、2896 格）。
-地形与结构完全解耦：村庄/要塞/末地传送门在无地形区域照常完整落地
-（悬空遗迹）。详见 `_docs/破碎世界.md`。
+### 2. 「致回忆中的明日」（`maixr:memory_tomorrow_doll`）
 
-### 2. 破碎结构（天空结构）
+《崩坏：星穹铁道》流萤/萨姆主题玩偶，双形态外观。
 
-「破碎」世界里，天空（y ≥ 201）会随机悬浮**任意已注册结构**（原版 + 全部模组）：
-默认全图每 100 区块一座（1/100）；代码保留按带加密分支
-（`uniformBand` 调至 ≥2.5 时碎屑水平 1/40，默认配置不可达）。
-走的是原版 `StructureStart` 注册路线，跨区块放置由原版保证。
+- 手持右键，或佩戴时按绑定键（默认 `R`）变身
+- 变身期间 10 秒创造飞行 + 速度 II，播放语音，冷却 30 秒
+- 无被动效果
 
-> **天空结构不带地基**：村庄/前哨站/要塞这类带 `terrain_adaptation` 的结构，
-> 其地形适配（Beardifier）会在 BIOMES 阶段被临时屏蔽，避免在虚空里摊成
-> 两三格厚的浮空薄板。实现见 `SkyStructurePlacer.maskSkyReferences`。
+### 3. 创造猪咪复制配方
 
-### 3. 空域浮岩（天隙矿脉）
+1 只创造猪咪 + 任意物品 → 复制为一整组（64）。猪咪被消耗。
+NBT 里藏了猪咪的容器会被拒绝，防止递归复制。
 
-y=-50~300 的空中生成**细长裂隙石脉**（每 4x4 区块单元一道，长 96~224 格，
-跨区块无缝拼合）。宿主按高度分带：y≤8 全深板岩、y<180 全石头、
-y≥180 有 15% 概率整脉为**天空石**（可粉碎成 AE2 陨石粉）。
-脉内嵌铁/铜/金/钻石/锌/锇/铅/锡/铀/硅岩/银/钨/铝/钛等矿石矿囊，
-每囊独立抽矿种、按已装模组自动过滤。
+### 4. `/maixr` 配方脚本命令
 
-### 4. 通行与伴生岛（破碎世界）
+- `list-recipe` / `list-recipeless` / `list-smelting` / `list-blasting` /
+  `list-smoking` / `list-campfire` / `list-stonecutting` / `list-smithing` / `list-remove`
+  从快捷栏（0–8 材料）+ 副手（产物）生成可点击复制的 KubeJS 脚本
+- `list-create` / `list-mekanism` / `list-ae2` 生成对应模组的配方调用
+- `recipe-ids` / `recipe-dump` 查询已注册配方（**不依赖 KubeJS**）
+- `bench tp|stop`（OP）随机传送基准，配合 spark 火焰图定位生成性能
 
-- **裂缝桥**（生成期、常开）：本区块内 2~12 格宽的裂缝自动架起 3 格宽石砖桥面，
-  每区块最多 6 座、只连 y ≤ 100 的地表——眼前的裂口抬脚就过；
-- **碎片道路网**（配置 `bridgesEnabled`，默认关）：跨碎片 A* 寻路建桥，
-  坡度 ≤ 45°、中线铁轨、沙岩桥墩，已建连接跨会话去重——碎片之间的「基建」；
-- **伴生岛**（生成期、常开）：按区块确定性放置六型**高空悬浮岛**——
-  甘蔗水岛 / 梦晶岛 / 末地 / 下界 / 沙漠沙丘 / 球形水族馆；
-  基准高度固定 y = 250~300、约每 4 个区块 1 座，与地面脱钩
-  （取水点需要造塔或飞行）；放置前检查高空净空，不会与天空结构、天隙矿脉重叠；
-- **悬空晶洞治理**：生成入口直接拦截悬空晶洞；生成期清理悬空岩浆与小晶洞坨
-  （常开）；加载期大晶洞补扫（`geodeCleanupEnabled`，默认关）。
-
-详见 `_docs/破碎世界.md`「一点九、通行与伴生岛」。
-
-### 5. 玩偶（fumo）
-
-`maixr:maixr_skin_doll` 与 `maixr:truth_doll`
-
-- 各占 **1 个频道**，接入后显示为在线设备；
-- 接入期间**每分钟产出 1 个自己**，直接写入网络存储；
-- 存储满时每 5 秒重试一次，不会丢产出；
-- 没有频道 / 网络没电时暂停计时；
-- 佩戴（头盔 / Curios 头饰槽；Curios 头饰槽标签仅注册了 Maixr 玩偶）时
-  Maixr 玩偶给**夜视**；
-- 真理玩偶在**头盔槽 / Curios 头饰槽 / 副手 / 主手**任一位置时，
-  死亡触发**不死图腾保护**（生命值 1 + 再生 II + 吸收 II）并消耗 1 个；
-- 可切换**旋转动画**：放置的玩偶空手右键、佩戴中空手右键空气。
-
-### 6. 致回忆中的明日（流萤/萨姆双形态玩偶，`maixr:memory_tomorrow_doll`）
-
-崩坏：星穹铁道流萤主题玩偶，完整继承玩偶体系（占 1 频道 / 每分钟产出自己 /
-可佩戴 / 可切换旋转动画），另有专属玩法：
-
-- **双形态外观**：初始**流萤**，变身时变为**萨姆**（物品、放置方块、玩家皮肤三处同步切换，
-  周围玩家也能看到换肤）；放置态**蹲下右键**在流萤/萨姆外观间切换（仅视觉，挖掘仍掉落流萤）；
-- **变身**：手持右键（不蹲下），或**佩戴时按下快捷键**（默认 R，可在控制设置改键）触发：
-  播放"我将点燃星海"语音、获得 **10 秒创造飞行**（立即起飞）+ **速度 II**；
-  到期自动还原（收回飞行、皮肤还原、播放流萤大招结束音效）；
-- **冷却 30 秒**：从触发瞬间起算，物品上有原版冷却条；
-- 佩戴无被动效果（夜视/图腾保护仍专属前两只玩偶）。
-
-### 7. 创造猪咪复制配方
-
-合成台内 1 只创造猪咪（`ae2lt:creative_pigmee_fumo`）+ 1 件任意物品 →
-复制为一整组（64 个）。与 ae2lt 原版不同：**猪咪会被消耗**；
-凡是"NBT 里藏着猪咪"的容器物品一律拒绝复制，防套娃刷物品。
-
-### 8. /maixr 配方脚本命令
-
-快捷栏 0~8 摆材料、产物拿在副手，`/maixr list-recipe` 一键生成**点击即复制**的
-KubeJS 配方脚本：shaped / shapeless / 熔炼 / 高炉 / 烟熏 / 营火 / 切石 / 锻造，
-外加 Create / Mekanism / AE2 常用类型（`list-create` / `list-mekanism` /
-`list-ae2`）；每条自带 `event.remove` 覆盖行与 `maixr:` 配方 id，贴进
-`kubejs/server_scripts` 即生效。`/maixr recipe-ids <mod>` 与
-`/maixr recipe-dump <id>` 可查询既有配方的 id 与结构。本模组**不依赖 KubeJS**——
-只生成脚本文本，不加载、不执行配方。
-
-### 9. /maixr bench 生成性能基准（OP）
-
-随机传送基准：`/maixr bench tp <次数> [最近] [最远]`（缺省 3000~20000 格）按
-「世界种子 + 参数 + 序号」确定性派生目的地（同种子同参数坐标序列相同），
-逐次记录墙钟与 MSPT 峰值，结束时汇总（含 MSPT 回落时长）；`/maixr bench stop`
-可中断。配合 spark 火焰图定位生成热点，操作手册见
-[生成性能测量](_docs/生成性能测量.md)。
+> `bench` 的测量对象是破碎世界地形，需先安装 AENX-BrokenWorld 才有意义。
 
 ---
 
 ## 历史
 
-早期版本还包含伊甸工程（世界修复/提交池/纪元）、裂隙抉择、弧光 Boss、
-转化桌、故事物品、虚空凝尘等系统 —— 已整体移除，设计文档见 git 历史。
+已移除的系统：伊甸工程、裂隙抉择、弧光 Boss、转化桌、故事物品、虚空凝尘。
+旧 Forge 1.20.1 的人造排污/粉红鸟巢多方块机（依赖 `LazyOptional`，NeoForge 已移除）已整体删除。
 
-早期的人造排污鸟巢 / 粉红鸟巢多方块机器（Forge 1.20.1 旧代码，原放在 `_deferred_nest/`）
-已**整体删除** —— 它们依赖已被 NeoForge 移除的 `LazyOptional` 能力体系，
-旧代码见 git 历史；如需重做须按 NeoForge 的能力注册方式整套重写。
-
----
+3.0.0 拆出：破碎世界地形 → AENX-BrokenWorld。
 
 ## 项目规范（OpenSpec）
 
-本工程用 [OpenSpec](https://github.com/Fission-AI/OpenSpec) 管理规范与变更：
-
-- `openspec/config.yaml` —— 项目约定（技术栈、代码硬规则、文档规范）；
-- `openspec/specs/` —— 现有能力规范（`broken-world-type` / `doll-ae2-network` /
-  `memory-tomorrow-doll` / `pigmee-duplication` / `maixr-recipe-commands`），
-  改动对应行为前先改规范；
-- `openspec/changes/` —— 变更提案（`/opsx:propose` 发起，归档后进 `changes/archive/`）；
-- 校验：`openspec validate --specs --strict`。
-
-设计与排查文档在 `_docs/`：[玩偶接入AE2](\_docs/玩偶接入AE2.md)、[破碎世界](\_docs/破碎世界.md)、[生成性能测量](\_docs/生成性能测量.md)。
-
----
+- `openspec/config.yaml` 是项目约定全文
+- `openspec/specs/` 是能力规范：`doll-ae2-network` / `memory-tomorrow-doll` /
+  `pigmee-duplication` / `maixr-recipe-commands` / `maixr-bench-commands`
+  （`broken-world-type` 已随地形迁到 AENX-BrokenWorld）
+- 校验：`openspec validate --specs --strict`
+- 设计文档在 `_docs/`：`玩偶接入AE2.md`、`生成性能测量.md`
 
 ## 构建
 
-本工程使用 **ModDevGradle 2.0.146** + JDK 21（本机 JDK：`C:\Users\Administrator\.jdks\ms-21.0.12`，
-已配好 `JAVA_HOME`；`build_run.cmd` 未设 `JAVA_HOME` 时自动回退到该路径）。
-
 ```bash
-./gradlew build          # 网络可达：自动从 gradle.org / maven.neoforged.net / mavenCentral 在线解析
-./gradlew build --offline  # 离线：需先备好 _maven/ 本地镜像（存在才启用，见 settings.gradle）
+./gradlew build
 ```
 
-产物：`build/libs/MaixrCore-1.21.1-2.4.0.jar`
-
-> `maven.neoforged.net` 在旧开发机不可达，因此 `settings.gradle` 保留了 `_maven`
-> 本地镜像优先的机制 —— **`_maven/` 目录存在时才启用**并摘掉 neoforged.net 远程仓库
-> （完全离线构建）；目录不存在时自动走官方仓库在线解析。`_maven/` 与 `libs/`
-> 均在 `.gitignore` 中排除（体积大 / 第三方版权），需自行准备。
-
-### 编译与开发运行依赖（放在 `libs/`，已配好）
-
-| jar | 来源（Modrinth，NeoForge 1.21.1） | 用途 |
-|---|---|---|
-| `appliedenergistics2-19.2.18.jar` | ae2 | 玩偶接入 ME 网络（mods.toml 必需依赖） |
-| `guideme-21.1.19.jar` | guideme | AE2 的必需传递依赖 |
-| `curios-neoforge-9.5.1+1.21.1.jar` | curios | 玩偶佩戴（头饰槽） |
-| `[空岛建立者] SkyblockBuilder-21.1.37.jar` | skyblock-builder | 破碎空岛生成器 |
-| `LibX-1.21.1-6.0.15.jar` | libx | SkyblockBuilder 的必需传递依赖 |
-
-> 重建 `libs/` 时从 Modrinth 按上表版本号下载对应文件并重命名即可（文件名与
-> `build.gradle` 里的 `devModJars` 声明一致，SkyblockBuilder 需加 `[空岛建立者] ` 前缀）。
-
-### 开发运行（`gradlew runClient`）
-
-★ FML 在 dev 环境只从 `run/mods/` 文件夹发现模组 —— classpath 上的 jar
-**不会被当作模组**（`additionalRuntimeClasspath` 实测无效，踩过的坑）。
-`build.gradle` 里的 `syncDevMods` 任务挂在 runClient / runServer 之前，
-自动把上面 5 个 jar 同步到 `run/mods/`，直接 `./gradlew runClient` 即可。
-
----
+- JDK 21 + ModDevGradle 2.0.146
+- 输出：`build/libs/MaixrCore-1.21.1-3.0.0.jar`
+- 在线解析可用；离线开发机需要 `_maven/` 镜像（存在才启用）
+- `libs/` 需要（编译期 `compileOnly`，不进 jar）：
+  - `appliedenergistics2-19.2.18.jar`（必需）
+  - `guideme-21.1.19.jar`（AE2 传递依赖）
+  - `curios-neoforge-9.5.1+1.21.1.jar`（可选）
+- dev 运行从 `run/mods/` 发现模组，`syncDevMods` 任务自动同步
 
 ## 许可
 
