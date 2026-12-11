@@ -68,6 +68,23 @@ public final class MaixrCommands {
                         .then(Commands.literal("reload").executes(c -> channelsReload(c.getSource())))
                         .then(Commands.literal("dump").executes(c -> channelsDump(c.getSource())))
                         .then(Commands.literal("hide").executes(c -> channelsHide(c.getSource()))))
+                // ---- 物品文本（改名 / 介绍 / 清除），仅 OP2 ----
+                .then(Commands.literal("rename")
+                        .requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(c -> renameHeld(c.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(c, "text")))))
+                .then(Commands.literal("reintroduct")
+                        .requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(c -> reintroductHeld(c.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(c, "text")))))
+                .then(Commands.literal("reremove")
+                        .requires(s -> s.hasPermission(2))
+                        .executes(c -> reremoveHeld(c.getSource())))
+                .then(Commands.literal("retext")
+                        .requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("reload").executes(c -> retextReload(c.getSource()))))
                 // ---- 其他模组 ----
                 .then(Commands.literal("list-create")
                         .then(Commands.argument("type", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -489,6 +506,97 @@ public final class MaixrCommands {
         map.forEach((id, n) -> source.sendSuccess(
                 () -> Component.literal("§f" + id + " §a→ §f" + n), false));
         return map.size();
+    }
+
+    // ============================================================
+    //  物品文本：改名 / 介绍 / 清除
+    // ============================================================
+
+    /** 把命令里的字面 {@code \\n}、{@code \\r} 转成真换行。 */
+    private static String unescapeNewlines(String raw) {
+        return raw.replace("\\n", "\n").replace("\\r", "\r");
+    }
+
+    private static String heldItemId(ServerPlayer player) {
+        var stack = player.getMainHandItem();
+        if (stack.isEmpty()) {
+            return null;
+        }
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem()).toString();
+    }
+
+    /** /maixr rename <text>：按物品 id 全局改名（单行，仅中文客户端显示）。 */
+    private static int renameHeld(CommandSourceStack source, String raw) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        String id = heldItemId(player);
+        if (id == null) {
+            source.sendFailure(Component.literal("§c主手没有物品"));
+            return 0;
+        }
+        String text = unescapeNewlines(raw);
+        if (text.contains("\n") || text.contains("\r")) {
+            source.sendFailure(Component.literal("§c名称不能换行；多行内容请用 /maixr reintroduct"));
+            return 0;
+        }
+        if (text.isBlank()) {
+            source.sendFailure(Component.literal("§c名称不能为空（清除请用 /maixr reremove）"));
+            return 0;
+        }
+        com.maixr.texts.ItemTexts.setName(id, text);
+        player.sendSystemMessage(Component.literal("§a[物品文本] §f" + id + " §a名称 → §f" + text));
+        return 1;
+    }
+
+    /** /maixr reintroduct <text>：介绍，支持 \\n / \\r 换行。 */
+    private static int reintroductHeld(CommandSourceStack source, String raw) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        String id = heldItemId(player);
+        if (id == null) {
+            source.sendFailure(Component.literal("§c主手没有物品"));
+            return 0;
+        }
+        String text = unescapeNewlines(raw);
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        for (String line : text.split("[\\r\\n]", -1)) {
+            lines.add(line);
+        }
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) {
+            lines.remove(lines.size() - 1);
+        }
+        if (lines.isEmpty()) {
+            source.sendFailure(Component.literal("§c介绍不能为空（清除请用 /maixr reremove）"));
+            return 0;
+        }
+        com.maixr.texts.ItemTexts.setIntro(id, lines);
+        player.sendSystemMessage(Component.literal("§a[物品文本] §f" + id + " §a介绍 → §f"
+                + lines.size() + " 行"));
+        return 1;
+    }
+
+    /** /maixr reremove：清除主手物品的名称与介绍（不动频道覆盖）。 */
+    private static int reremoveHeld(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        String id = heldItemId(player);
+        if (id == null) {
+            source.sendFailure(Component.literal("§c主手没有物品"));
+            return 0;
+        }
+        boolean had = com.maixr.texts.ItemTexts.nameFor(id) != null
+                || !com.maixr.texts.ItemTexts.introFor(id).isEmpty();
+        com.maixr.texts.ItemTexts.remove(id);
+        player.sendSystemMessage(Component.literal(had
+                ? "§a[物品文本] 已清除 §f" + id + " §a的名称与介绍"
+                : "§7[物品文本] §f" + id + " §7本来就没有自定义文本"));
+        return had ? 1 : 0;
+    }
+
+    /** /maixr retext reload：重读 config/maixr-item-texts.json 并立即生效。 */
+    private static int retextReload(CommandSourceStack source) {
+        com.maixr.texts.ItemTexts.reload();
+        int n = com.maixr.texts.ItemTexts.ids().size();
+        source.sendSuccess(() -> Component.literal("§a[物品文本] 已重载，共 " + n + " 项"), false);
+        return n;
     }
 
     /** /maixr channels hide：切换主手物品 tooltip 里的「占用频道数」提示（不影响覆盖值）。 */
