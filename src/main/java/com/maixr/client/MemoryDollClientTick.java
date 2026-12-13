@@ -14,8 +14,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class MemoryDollClientTick {
     @SubscribeEvent
     public static void onClientTickPost(ClientTickEvent.Post event) {
-        while (MemoryDollClient.MEMORY_TRANSFORM_KEY.consumeClick()) {
-            PacketDistributor.sendToServer(new MaixrNetwork.MemoryDollHotkeyMsg());
+        while (MemoryDollClient.DOLL_USE_KEY.consumeClick()) {
+            PacketDistributor.sendToServer(new MaixrNetwork.DollUseHotkeyMsg());
         }
     }
 

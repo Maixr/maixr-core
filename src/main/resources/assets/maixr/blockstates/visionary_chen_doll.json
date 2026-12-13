@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "maixr:block/visionary_chen_doll" },
+    "facing=south": { "model": "maixr:block/visionary_chen_doll", "y": 180 },
+    "facing=west": { "model": "maixr:block/visionary_chen_doll", "y": 270 },
+    "facing=east": { "model": "maixr:block/visionary_chen_doll", "y": 90 }
+  }
+}

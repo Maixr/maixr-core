@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Block;
  * 致回忆中的明日物品：
  * <ul>
  *   <li><b>手持右键（不蹲下）= 变身</b>（{@link MemoryDollTransforms#tryTransform}）</li>
- *   <li><b>蹲下 + 右键 = 佩戴</b>（复用 {@link MaixrDollItem} 的 Curios 头槽 / 头盔槽逻辑）</li>
+ *   <li><b>蹲下 + 右键 = 佩戴</b>（复用 {@link MaixrDollItem} 的 Curios doll 槽 / 头盔槽逻辑）</li>
  *   <li>萨姆外观标记存 NbtCompat 自定义数据（{@link #TAG_SAM}），驱动客户端物品模型谓词切换</li>
  * </ul>
  */
@@ -35,7 +35,7 @@ public class MemoryTomorrowDollItem extends MaixrDollItem {
      * 写入/清除萨姆标记。
      *
      * <p>★ NbtCompat 的 {@code getOrCreate} 返回副本，改完必须 {@code set} 写回（项目硬规则）。
-     * 若该物品正被佩戴（头盔槽 / Curios 头槽），主动触发一次槽位写回保证客户端同步。</p>
+     * 若该物品正被佩戴（头盔槽 / Curios doll 槽），主动触发一次槽位写回保证客户端同步。</p>
      */
     public static void setSam(ItemStack stack, boolean sam, @Nullable ServerPlayer owner) {
         CompoundTag tag = NbtCompat.getOrCreate(stack);
@@ -53,15 +53,8 @@ public class MemoryTomorrowDollItem extends MaixrDollItem {
     private static void syncIfWorn(ItemStack stack, ServerPlayer owner) {
         if (stack == owner.getItemBySlot(EquipmentSlot.HEAD)) {
             owner.setItemSlot(EquipmentSlot.HEAD, stack);
-        } else if (MaixrCurios.isLoaded() && stack == MaixrCurios.getHeadStack(owner)) {
-            try {
-                var handler = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(owner).orElse(null);
-                if (handler != null) {
-                    handler.setEquippedCurio("head", 0, stack);
-                }
-            } catch (Throwable ignored) {
-                // Curios 异常时不再重试；物品本体组件已写回
-            }
+        } else if (MaixrCurios.isLoaded() && stack == MaixrCurios.getDollStack(owner)) {
+            MaixrCurios.setDollStack(owner, stack);
         }
     }
 

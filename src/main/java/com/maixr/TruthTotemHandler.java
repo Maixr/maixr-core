@@ -14,7 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-/** 真理玩偶：佩戴在头（头盔槽 / Curios 头饰槽）或握在主/副手时，死亡触发不死图腾保护并消耗 1 个。 */
+/** 真理玩偶：佩戴在头（头盔槽 / Curios doll 槽）或握在主/副手时，死亡触发不死图腾保护并消耗 1 个。 */
 @EventBusSubscriber(modid = MaixrMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class TruthTotemHandler {
     /** 与不死图腾完全一致：再生 II 45 秒（900 刻）。 */
@@ -43,7 +43,7 @@ public final class TruthTotemHandler {
         }
     }
 
-    /** 依次检查：头盔槽 → Curios 头饰槽 → 副手 → 主手，找到真理玩偶并消耗 1 个。 */
+    /** 依次检查：头盔槽 → Curios doll 槽 → 副手 → 主手，找到真理玩偶并消耗 1 个。 */
     private static boolean consumeOneTruthDoll(LivingEntity entity) {
         // 头盔槽
         ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
@@ -51,23 +51,13 @@ public final class TruthTotemHandler {
             head.shrink(1);
             return true;
         }
-        // Curios 头饰槽（仅玩家且 curios 存在）
-        if (entity instanceof Player player && MaixrCurios.isLoaded()) {
-            try {
-                var handler = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElse(null);
-                if (handler != null) {
-                    var stacks = handler.getStacksHandler("head").orElse(null);
-                    if (stacks != null) {
-                        ItemStack curiosStack = stacks.getStacks().getStackInSlot(0);
-                        if (isTruthDoll(curiosStack)) {
-                            curiosStack.shrink(1);
-                            handler.setEquippedCurio("head", 0, curiosStack);
-                            return true;
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-                // curios 异常时继续检查手部
+        // Curios 专属玩偶槽（仅玩家且 curios 存在）
+        if (entity instanceof Player player) {
+            ItemStack curiosStack = MaixrCurios.getDollStack(player);
+            if (isTruthDoll(curiosStack)) {
+                curiosStack.shrink(1);
+                MaixrCurios.setDollStack(player, curiosStack);
+                return true;
             }
         }
         // 副手

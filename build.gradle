@@ -84,7 +84,7 @@ def devModJars = [
         "libs/LibX-1.21.1-6.0.15.jar",
         // thunderbolt：频道 max-flow。Interface 设备实现 ChannelRequestProvider 来声明「占几个频道」，
         // 编译期必须可见；运行期由整合包提供（mods.toml 里是可选依赖）。
-        "libs/thunderbolt-2.0.3.jar",
+        "libs/thunderbolt-2.0.0.jar",
 ]
 
 dependencies {

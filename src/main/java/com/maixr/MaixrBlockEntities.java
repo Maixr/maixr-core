@@ -27,6 +27,11 @@ public final class MaixrBlockEntities {
             BLOCK_ENTITIES.register("memory_tomorrow_doll",
                     () -> BlockEntityType.Builder.of(MemoryTomorrowDollBlockEntity::new, MaixrMod.MEMORY_TOMORROW_DOLL.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VisionaryChenDollBlockEntity>> VISIONARY_CHEN_DOLL =
+            BLOCK_ENTITIES.register("visionary_chen_doll",
+                    () -> BlockEntityType.Builder.of(VisionaryChenDollBlockEntity::new,
+                            MaixrMod.VISIONARY_CHEN_DOLL.get()).build(null));
+
     // 【已删除】人造排污鸟巢 / 粉红鸟巢（EggSewer / PinkEggSewer）：
     //   旧实现基于 Forge 1.20.1 能力系统（LazyOptional + ForgeCapabilities），
     //   NeoForge 1.21.1 已移除 LazyOptional、能力注册方式也变了。

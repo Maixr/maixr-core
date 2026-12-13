@@ -19,16 +19,16 @@ import org.lwjgl.glfw.GLFW;
  */
 @EventBusSubscriber(modid = MaixrMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MemoryDollClient {
-    /** 佩戴时按下触发变身（默认 R，可在控制设置改键）。 */
-    public static final KeyMapping MEMORY_TRANSFORM_KEY = new KeyMapping(
-            "key.maixr.memory_transform",
+    /** 玩偶使用键（默认 R，可在控制设置改键）。 */
+    public static final KeyMapping DOLL_USE_KEY = new KeyMapping(
+            "key.maixr.doll_use",
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R,
             "key.categories.maixr");
 
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
-        event.register(MEMORY_TRANSFORM_KEY);
+        event.register(DOLL_USE_KEY);
     }
 
     @SubscribeEvent

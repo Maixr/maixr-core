@@ -1,5 +1,6 @@
 package com.maixr;
 
+import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -30,7 +31,21 @@ public final class MaixrConfig {
             BUILDER.comment("破碎世界全图统一碎裂水平的带进度（越大越碎；改动只影响未生成区块）")
                     .defineInRange("uniformBand", FractureDensityFunction.UNIFORM_BAND, 0.0D, 3.0D);
 
+    /** 首次创建配置时使用的抽取池切换阈值：开发环境便于测试，正式环境快速进入原版池。 */
+    private static final int VISIONARY_CHEN_MODDED_DRAWS_DEFAULT =
+            FMLLoader.isProduction() ? 1 : 1000;
+
+    public static final ModConfigSpec.IntValue VISIONARY_CHEN_MODDED_DRAWS =
+            BUILDER.comment("VisionaryChen 前多少次从模组物品池抽取；达到阈值后使用原版池")
+                    .defineInRange("visionaryChenModdedDraws", VISIONARY_CHEN_MODDED_DRAWS_DEFAULT,
+                            0, Integer.MAX_VALUE);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** 首次创建配置时的 VisionaryChen 阈值；显式配置值由 COMMON 配置覆盖。 */
+    public static int visionaryChenModdedDraws() {
+        return SPEC.isLoaded() ? VISIONARY_CHEN_MODDED_DRAWS.get() : VISIONARY_CHEN_MODDED_DRAWS_DEFAULT;
+    }
 
     /** 玩偶使用音效是否启用（配置未加载时回退默认 false）。 */
     public static boolean dollSoundEnabled() {

@@ -22,7 +22,7 @@
 
 ### Requirement: 放置态交互
 
-放置的玩偶 SHALL 支持：空手右键（不蹲下）切换旋转动画（与现有玩偶一致）；蹲下右键在流萤/萨姆外观间切换。放置朝向 SHALL 沿用现有玩偶的朝向放置逻辑。
+放置的玩偶 SHALL 支持空手右键（不蹲下）切换旋转动画和蹲下右键切换流萤/萨姆外观；佩戴中的玩偶在原版头盔槽或 Curios `doll` 槽中显示在玩家头顶，并可通过空手右键切换旋转。放置朝向 SHALL 沿用现有玩偶的朝向放置逻辑。
 
 #### Scenario: 蹲下切换外观
 
@@ -34,9 +34,19 @@
 - **WHEN** 玩家不蹲下空手右键放置的玩偶
 - **THEN** 旋转动画开启/关闭，与现有玩偶行为一致
 
+#### Scenario: 放置态旋转
+
+- **WHEN** 玩家不蹲下空手右键放置的玩偶方块
+- **THEN** 旋转动画开启或关闭，与现有放置态行为一致
+
+#### Scenario: 佩戴态头顶渲染与旋转
+
+- **WHEN** 玩家将本玩偶佩戴在原版头盔槽或 Curios `doll` 槽
+- **THEN** 玩偶显示在玩家头顶，空手右键可切换旋转状态
+
 ### Requirement: 手持右键变身与佩戴
 
-手持玩偶物品右键（不蹲下）SHALL 触发变身；蹲下 + 手持右键 SHALL 触发佩戴（Curios 头饰槽优先，其次原版头盔槽，行为与现有玩偶一致）。
+手持玩偶物品右键（不蹲下）SHALL 触发变身；蹲下 + 手持右键 SHALL 触发佩戴（Curios 专属 `doll` 槽优先，其次原版头盔槽；Curios 通用 `head` 槽 MUST NOT 作为佩戴位置）。
 
 #### Scenario: 手持变身
 
@@ -46,20 +56,55 @@
 #### Scenario: 蹲下佩戴
 
 - **WHEN** 玩家蹲下 + 右键手持玩偶物品
-- **THEN** 玩偶佩戴到 Curios 头饰槽或原版头盔槽，不触发变身
+- **THEN** 玩偶佩戴到 Curios `doll` 槽或原版头盔槽，不触发变身，并在玩家头顶渲染
+
+#### Scenario: Curios 专属槽佩戴
+
+- **WHEN** 玩家蹲下并右键手持玩偶，且 Curios 已加载并存在可用的 `doll` 槽
+- **THEN** 玩偶进入 Curios `doll` 槽，不触发变身，并在玩家头顶渲染
+
+#### Scenario: 原版头盔槽回退佩戴
+
+- **WHEN** 玩家蹲下并右键手持玩偶，且 Curios 未加载或 `doll` 槽不可用、原版头盔槽为空
+- **THEN** 玩偶进入原版头盔槽，不触发变身，并在玩家头顶渲染
 
 ### Requirement: 佩戴快捷键变身
 
-模组 SHALL 注册一个可在控制设置中改键的快捷键（默认 R）。玩家佩戴本玩偶时按下该键 SHALL 触发变身；未佩戴本玩偶时按下 MUST 无任何效果。
+模组 SHALL 注册一个可在控制设置中改键的玩偶使用快捷键（默认 R）。按键处理 SHALL 先按主手、 副手、有效佩戴位置的顺序查找 VisionaryChen；找到时执行 VisionaryChen 抽取。未找到 VisionaryChen 时，玩家在原版头盔槽或 Curios 专属 `doll` 槽佩戴本玩偶时按下该键 SHALL 触发变身；Curios 通用 `head` 槽或未佩戴适用玩偶时按下 MUST 无任何效果。
+
+#### Scenario: 手持 VisionaryChen 时快捷键优先抽取
+
+- **WHEN** 玩家按下快捷键且主手或副手持有 VisionaryChen
+- **THEN** 执行一次 VisionaryChen 抽取，不触发“致回忆中的明日”变身
+
+#### Scenario: 佩戴 VisionaryChen 时快捷键抽取
+
+- **WHEN** 玩家双手没有 VisionaryChen，但在有效位置佩戴 VisionaryChen 并按下快捷键
+- **THEN** 执行一次 VisionaryChen 抽取
 
 #### Scenario: 佩戴时按快捷键
 
-- **WHEN** 玩家佩戴本玩偶（Curios 头饰槽或头盔槽）并按下快捷键
+- **WHEN** 玩家没有手持或佩戴 VisionaryChen，佩戴本玩偶（原版头盔槽或 Curios `doll` 槽）并按下快捷键
 - **THEN** 服务端校验通过后触发变身
 
 #### Scenario: 未佩戴时按快捷键
 
-- **WHEN** 玩家未佩戴本玩偶时按下快捷键
+- **WHEN** 玩家未手持或在有效位置佩戴 VisionaryChen，且未在原版头盔槽或 Curios `doll` 槽佩戴本玩偶时按下快捷键
+- **THEN** 无任何效果
+
+#### Scenario: 专属槽佩戴时按快捷键
+
+- **WHEN** 玩家没有手持或佩戴 VisionaryChen，在 Curios `doll` 槽佩戴本玩偶并按下快捷键
+- **THEN** 服务端校验通过后触发变身
+
+#### Scenario: 头盔槽佩戴时按快捷键
+
+- **WHEN** 玩家没有手持或佩戴 VisionaryChen，在原版头盔槽佩戴本玩偶并按下快捷键
+- **THEN** 服务端校验通过后触发变身
+
+#### Scenario: 通用头饰槽或未佩戴时按快捷键
+
+- **WHEN** 玩家未手持或在有效位置佩戴 VisionaryChen，且本玩偶仅位于 Curios 通用 `head` 槽或未在有效位置佩戴时按下快捷键
 - **THEN** 无任何效果
 
 ### Requirement: 冷却

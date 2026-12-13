@@ -3,7 +3,7 @@
 NeoForge **1.21.1** 整合包《Project Negentropy》的核心模组。
 
 - **modid**：`maixr`
-- **版本**：2.4.0
+- **版本**：2.8.0
 - **依赖**：Minecraft 1.21.1、NeoForge（mods.toml 要求 ≥21.1.0，开发环境 21.1.234）、
   **AE2 19.2+**（必需，玩偶接网络功能）；
   Curios（可选，缺失时佩戴自动回退原版头盔槽）、
@@ -68,16 +68,16 @@ y≥180 有 15% 概率整脉为**天空石**（可粉碎成 AE2 陨石粉）。
 - 接入期间**每分钟产出 1 个自己**，直接写入网络存储；
 - 存储满时每 5 秒重试一次，不会丢产出；
 - 没有频道 / 网络没电时暂停计时；
-- 佩戴（头盔 / Curios 头饰槽；Curios 头饰槽标签仅注册了 Maixr 玩偶）时
-  Maixr 玩偶给**夜视**；
-- 真理玩偶在**头盔槽 / Curios 头饰槽 / 副手 / 主手**任一位置时，
+- 佩戴（原版头盔槽 / Curios 专属 `doll` 槽；Curios 通用 `head` 槽无效）时
+  Maixr 玩偶给**夜视**；MAGA/MAX 给夜视，牛奶玩偶给饱和；
+- 真理玩偶在**头盔槽 / Curios `doll` 槽 / 副手 / 主手**任一位置时，
   死亡触发**不死图腾保护**（生命值 1 + 再生 II + 吸收 II）并消耗 1 个；
-- 可切换**旋转动画**：放置的玩偶空手右键、佩戴中空手右键空气。
+- 可切换**旋转动画**：放置玩偶空手右键方块，佩戴玩偶空手右键空气；两者均同步旋转状态。旧存档中 Curios `head` 槽的玩偶不自动迁移，需重新佩戴到有效位置。
 
 ### 6. 致回忆中的明日（流萤/萨姆双形态玩偶，`maixr:memory_tomorrow_doll`）
 
 崩坏：星穹铁道流萤主题玩偶，完整继承玩偶体系（占 1 频道 / 每分钟产出自己 /
-可佩戴 / 可切换旋转动画），另有专属玩法：
+可佩戴 / 放置态与佩戴态均可切换旋转），另有专属玩法：
 
 - **双形态外观**：初始**流萤**，变身时变为**萨姆**（物品、放置方块、玩家皮肤三处同步切换，
   周围玩家也能看到换肤）；放置态**蹲下右键**在流萤/萨姆外观间切换（仅视觉，挖掘仍掉落流萤）；
@@ -87,13 +87,20 @@ y≥180 有 15% 概率整脉为**天空石**（可粉碎成 AE2 陨石粉）。
 - **冷却 30 秒**：从触发瞬间起算，物品上有原版冷却条；
 - 佩戴无被动效果（夜视/图腾保护仍专属前两只玩偶）。
 
-### 7. 创造猪咪复制配方
+### 7. VisionaryChen 玩偶（`maixr:visionary_chen_doll`）
+
+- 玩家持有或佩戴时按住 Shift 右键可抽取；按默认 **R 玩偶使用键**也可抽取，主手优先、副手其次、再查 Curios `doll` 槽和原版头盔槽；未找到 VisionaryChen 时，才回退到有效佩戴的“致回忆中的明日”变身。
+- 每次奖励随机 **1–12 个**同种物品；超过最大堆叠数时拆分，背包放不下的部分掉落在玩家位置。每名玩家的抽取次数会跨死亡、重登和换维度保存。
+- 前 `visionaryChenModdedDraws` 次从全部非 `minecraft` 命名空间的已注册物品中按物品条目均匀抽取（包含 VisionaryChen 自身），之后从非空气原版物品池抽取。新建配置开发环境默认 `1000`、正式环境默认 `1`，设为 `0` 时始终抽取原版物品池。
+- 放置后与其他玩偶一样占用 **1 个 ME 频道**、在线时每 **1200 tick**产出 1 个自身；存储满每 **100 tick**重试，离线时计时暂停。
+
+### 8. 创造猪咪复制配方
 
 合成台内 1 只创造猪咪（`ae2lt:creative_pigmee_fumo`）+ 1 件任意物品 →
 复制为一整组（64 个）。与 ae2lt 原版不同：**猪咪会被消耗**；
 凡是"NBT 里藏着猪咪"的容器物品一律拒绝复制，防套娃刷物品。
 
-### 8. /maixr 配方脚本命令
+### 9. /maixr 配方脚本命令
 
 快捷栏 0~8 摆材料、产物拿在副手，`/maixr list-recipe` 一键生成**点击即复制**的
 KubeJS 配方脚本：shaped / shapeless / 熔炼 / 高炉 / 烟熏 / 营火 / 切石 / 锻造，
@@ -103,7 +110,7 @@ KubeJS 配方脚本：shaped / shapeless / 熔炼 / 高炉 / 烟熏 / 营火 / �
 `/maixr recipe-dump <id>` 可查询既有配方的 id 与结构。本模组**不依赖 KubeJS**——
 只生成脚本文本，不加载、不执行配方。
 
-### 9. /maixr bench 生成性能基准（OP）
+### 10. /maixr bench 生成性能基准（OP）
 
 随机传送基准：`/maixr bench tp <次数> [最近] [最远]`（缺省 3000~20000 格）按
 「世界种子 + 参数 + 序号」确定性派生目的地（同种子同参数坐标序列相同），
@@ -111,7 +118,7 @@ KubeJS 配方脚本：shaped / shapeless / 熔炼 / 高炉 / 烟熏 / 营火 / �
 可中断。配合 spark 火焰图定位生成热点，操作手册见
 [生成性能测量](_docs/生成性能测量.md)。
 
-### 10. /maixr 物品文本（改名 / 介绍，OP）
+### 11. /maixr 物品文本（改名 / 介绍，OP）
 
 按**物品 id 全局**改写显示文本，存在 `config/maixr-item-texts.json`（可随整合包分发），
 命令执行后**立即生效**，无需重启：
@@ -143,7 +150,8 @@ KubeJS 配方脚本：shaped / shapeless / 熔炼 / 高炉 / 烟熏 / 营火 / �
 
 - `openspec/config.yaml` —— 项目约定（技术栈、代码硬规则、文档规范）；
 - `openspec/specs/` —— 现有能力规范（`broken-world-type` / `doll-ae2-network` /
-  `memory-tomorrow-doll` / `pigmee-duplication` / `maixr-recipe-commands`），
+  `memory-tomorrow-doll` / `visionary-chen-doll` / `pigmee-duplication` / `maixr-recipe-commands` /
+  `maixr-bench-commands`），
   改动对应行为前先改规范；
 - `openspec/changes/` —— 变更提案（`/opsx:propose` 发起，归档后进 `changes/archive/`）；
 - 校验：`openspec validate --specs --strict`。
@@ -162,7 +170,7 @@ KubeJS 配方脚本：shaped / shapeless / 熔炼 / 高炉 / 烟熏 / 营火 / �
 ./gradlew build --offline  # 离线：需先备好 _maven/ 本地镜像（存在才启用，见 settings.gradle）
 ```
 
-产物：`build/libs/MaixrCore-1.21.1-2.4.0.jar`
+产物：`build/libs/MaixrCore-1.21.1-2.8.0.jar`
 
 > `maven.neoforged.net` 在旧开发机不可达，因此 `settings.gradle` 保留了 `_maven`
 > 本地镜像优先的机制 —— **`_maven/` 目录存在时才启用**并摘掉 neoforged.net 远程仓库

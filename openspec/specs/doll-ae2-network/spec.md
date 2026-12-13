@@ -67,31 +67,26 @@ MUST NOT 自行覆写 `getUpdateTag()` 往 tag 里塞额外键
 
 ### Requirement: 佩戴与互动
 
-玩偶物品 SHALL 可放置为方块，也可佩戴：对空气右键 = 佩戴
-（优先 Curios 头饰槽，其次原版头盔槽；`getEquipmentSlot` 返回 HEAD）。
-佩戴 Maixr 玩偶（头盔槽或 Curios 头饰槽）时玩家 SHALL 持续获得夜视
-（420 tick，剩余低于 220 tick 时刷新）。
-真理玩偶在头盔槽 / Curios 头饰槽 / 副手 / 主手任一位置时，
-死亡 SHALL 被取消并按不死图腾逻辑复活（生命值 1、再生 II 45 秒、吸收 II 5 秒），
-并消耗 1 个真理玩偶、向客户端发送图腾激活动画包。
-Curios 相关调用 MUST 有 `ModList.isLoaded()` 守卫。
+玩偶物品 SHALL 可放置为方块，也可佩戴：Curios 已加载且 `doll:0` 可用时优先放入专属 `doll` 槽，否则放入原版头盔槽；Curios 通用 `head` 槽 MUST NOT 接受或识别玩偶。佩戴 Maixr 玩偶（头盔槽或 Curios `doll` 槽）时玩家 SHALL 持续获得夜视（420 tick，剩余低于 220 tick 时刷新）。MAGA/MAX 玩偶在两种有效位置 SHALL 提供夜视，牛奶玩偶 SHALL 提供饱和。真理玩偶在头盔槽 / Curios `doll` 槽 / 副手 / 主手任一位置时，死亡 SHALL 被取消并按不死图腾逻辑复活（生命值 1、再生 II 45 秒、吸收 II 5 秒），并消耗 1 个真理玩偶、向客户端发送图腾激活动画包。Curios 相关调用 MUST 有 `ModList.isLoaded()` 守卫。
 
 #### Scenario: 真理玩偶救主
 
-- **WHEN** 佩戴或手持真理玩偶的玩家死亡
+- **WHEN** 真理玩偶位于原版头盔槽、Curios `doll` 槽或主副手，且玩家死亡
 - **THEN** 死亡取消，生命值恢复到 1，获得再生 II 与吸收 II，真理玩偶消耗 1 个
 
 #### Scenario: 佩戴 Maixr 玩偶获得夜视
 
-- **WHEN** 玩家头盔槽或 Curios 头饰槽戴着 Maixr 玩偶
+- **WHEN** 玩家在头盔槽或 Curios `doll` 槽佩戴 Maixr 玩偶
 - **THEN** 夜视效果持续刷新
+
+#### Scenario: 通用头饰槽不识别玩偶
+
+- **WHEN** 玩偶位于 Curios 通用 `head` 槽
+- **THEN** 不触发佩戴效果或渲染，MemoryTomorrow 快捷键无效
 
 ### Requirement: 旋转动画
 
-放置的玩偶（空手右键方块）与佩戴中的玩偶（空手右键空气）SHALL 支持旋转开关，
-旋转状态存于物品自定义 NBT（`maixr_spin`）与方块实体。
-客户端 SHALL 经方块实体渲染器（cutout，绕中心 `SPIN_SPEED = 60` 度/秒）
-与玩家头部渲染层（`CustomHeadLayer` 锚点）驱动动画。
+放置的玩偶方块和有效佩戴位置 SHALL 支持通过主手空手右键切换旋转动画，旋转状态持久化并同步到客户端。头顶渲染层 SHALL 按佩戴物品的 `maixr_spin` 状态显示旋转；Curios 通用 `head` 槽中的玩偶 MUST NOT 被识别或渲染。
 
 #### Scenario: 放置的玩偶旋转
 
@@ -100,5 +95,24 @@ Curios 相关调用 MUST 有 `ModList.isLoaded()` 守卫。
 
 #### Scenario: 佩戴的玩偶旋转
 
-- **WHEN** 玩家佩戴玩偶时空手右键空气（主手）
-- **THEN** 头上玩偶的旋转状态切换，动作栏提示开始/停止旋转
+- **WHEN** 玩家佩戴玩偶时主手空手右键空气
+- **THEN** 切换有效位置中优先级最高的玩偶旋转状态并同步到头顶渲染
+
+### Requirement: VisionaryChen 玩偶 ME 网络接入
+
+VisionaryChen 方块实体 SHALL 与现有玩偶相同地接入 AE2：真实占用 1 个频道并显示为在线设备；接入且在线时每 1200 tick 向网络存储插入 1 个 VisionaryChen 玩偶物品；存储满时每 100 tick 重试，未取得频道或网络断电时产出计时原地暂停。其网络节点宿主能力 MUST 显式注册。
+
+#### Scenario: VisionaryChen 接入网络
+
+- **WHEN** ME 线缆连接到 VisionaryChen 玩偶且网络有频道和电力
+- **THEN** 网络显示该玩偶为在线设备并占用 1 个频道
+
+#### Scenario: VisionaryChen 周期产出
+
+- **WHEN** VisionaryChen 已接入在线网络且网络存储有余位
+- **THEN** 每 1200 tick 网络存储增加 1 个 VisionaryChen 玩偶物品
+
+#### Scenario: VisionaryChen 存储满或离线
+
+- **WHEN** 网络存储已满、玩偶未取得频道或网络断电
+- **THEN** 存储满时每 100 tick 重试，离线期间产出计时暂停
