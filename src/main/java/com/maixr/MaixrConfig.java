@@ -5,12 +5,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * Maixr Core 配置（{@code config/maixr-common.toml}，COMMON —— 单人与服务器共用）。
  *
+ * <p>★ 3.0.0 起破碎世界地形已拆到 AENX-BrokenWorld，原来这里的三项地形配置
+ * （{@code uniformBand} / {@code bridgesEnabled} / {@code geodeCleanupEnabled}）
+ * 已迁移到 {@code config/aenx_brokenworld-common.toml}，键名不变。本文件只剩玩偶相关项。</p>
+ *
  * <ul>
  *   <li>{@code dollSoundEnabled}：玩偶的<b>变身语音</b>（"我将点燃星海"）是否启用 ——
- *       <b>默认 false（禁用）</b>；其它玩偶音效（佩戴音/结束音/图腾音等）不受此配置影响；</li>
- *   <li>{@code uniformBand}：破碎世界全图统一碎裂水平的带进度（原为
- *       {@code FractureDensityFunction.UNIFORM_BAND} 静态常量，现由配置控制 ——
- *       改动只影响未生成区块，已生成区块不变）。</li>
+ *       <b>默认 false（禁用）</b>；其它玩偶音效（佩戴音/结束音/图腾音等）不受此配置影响</li>
  * </ul>
  */
 public final class MaixrConfig {
@@ -21,15 +22,6 @@ public final class MaixrConfig {
             BUILDER.comment("玩偶的变身语音（我将点燃星海）是否启用；其它玩偶音效不受影响")
                     .define("dollSoundEnabled", false);
 
-    /** 区块加载时清理悬空晶洞/岩浆（较重的方块扫描）。 */
-    public static final ModConfigSpec.BooleanValue GEODE_CLEANUP_ENABLED =
-            BUILDER.comment("区块加载时清理悬空晶洞与悬空岩浆：关闭可加快世界加载")
-                    .define("geodeCleanupEnabled", false);
-
-    public static final ModConfigSpec.DoubleValue UNIFORM_BAND =
-            BUILDER.comment("破碎世界全图统一碎裂水平的带进度（越大越碎；改动只影响未生成区块）")
-                    .defineInRange("uniformBand", FractureDensityFunction.UNIFORM_BAND, 0.0D, 3.0D);
-
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** 玩偶使用音效是否启用（配置未加载时回退默认 false）。 */
@@ -37,30 +29,16 @@ public final class MaixrConfig {
         return SPEC.isLoaded() && DOLL_SOUND_ENABLED.get();
     }
 
-    /** 区块加载时是否清理悬空晶洞/岩浆（默认 false，重扫描会拖慢世界加载）。 */
-    public static boolean geodeCleanupEnabled() {
-        return SPEC.isLoaded() && GEODE_CLEANUP_ENABLED.get();
-    }
-
     /**
-     * {@code uniformBand} 的静态原语缓存 —— 密度求值热路径（bandProgress 被逐列/
-     * 逐点调用）直接走 {@link ModConfigSpec.ConfigValue#get()} 实测占 worker 时间
-     * ~4-6%（JFR 2026-10-25，见 {@code _docs/生成性能测量.md}），改为配置事件刷新。
-     * 值恒等：缓存值即配置值（COMMON 配置不热更，Loading/Reloading 事件兜底刷新）。
+     * 配置加载/重载事件回调（MaixrMod 在 mod 总线注册）。
+     *
+     * <p>保留这个钩子是为了将来加需要缓存的热路径配置项时不用再动入口类；
+     * 当前配置只有一项且只在交互时读取，无需缓存。</p>
      */
-    private static volatile double cachedUniformBand = FractureDensityFunction.UNIFORM_BAND;
-
-    /** 配置加载/重载事件回调（MaixrMod 在 mod 总线注册）。非本模组配置直接忽略。 */
     public static void refreshCache(net.neoforged.fml.config.ModConfig config) {
         if (config != null && config.getSpec() == SPEC) {
-            cachedUniformBand = UNIFORM_BAND.get();
-            MaixrMod.LOGGER.info("[Maixr] uniformBand 缓存已刷新 = {}", cachedUniformBand);
+            MaixrMod.LOGGER.info("[Maixr] 配置已加载：dollSoundEnabled={}", dollSoundEnabled());
         }
-    }
-
-    /** 统一碎裂带进度（配置未加载时回退默认值；加载后走静态缓存，值恒等）。 */
-    public static double uniformBand() {
-        return SPEC.isLoaded() ? cachedUniformBand : FractureDensityFunction.UNIFORM_BAND;
     }
 
     private MaixrConfig() {}
