@@ -75,14 +75,14 @@ public final class MaixrNetwork {
         }
     }
 
-    /** 客户端 → 服务端：佩戴时按下变身快捷键（服务端校验佩戴与冷却后才变身）。 */
-    public record MemoryDollHotkeyMsg() implements CustomPacketPayload {
-        public static final CustomPacketPayload.Type<MemoryDollHotkeyMsg> TYPE =
+    /** 客户端 → 服务端：玩偶使用键请求，服务端根据玩家当前物品上下文分派。 */
+    public record DollUseHotkeyMsg() implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<DollUseHotkeyMsg> TYPE =
                 new CustomPacketPayload.Type<>(
-                        ResourceLocation.fromNamespaceAndPath(MaixrMod.MODID, "memory_doll_hotkey"));
+                        ResourceLocation.fromNamespaceAndPath(MaixrMod.MODID, "doll_use_hotkey"));
 
-        public static final StreamCodec<FriendlyByteBuf, MemoryDollHotkeyMsg> CODEC =
-                StreamCodec.unit(new MemoryDollHotkeyMsg());
+        public static final StreamCodec<FriendlyByteBuf, DollUseHotkeyMsg> CODEC =
+                StreamCodec.unit(new DollUseHotkeyMsg());
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -106,9 +106,10 @@ public final class MaixrNetwork {
                 (msg, ctx) -> ctx.enqueueWork(() ->
                         com.maixr.client.MemoryDollClientPackets.handleSkin(msg.playerId(), msg.on())));
 
-        registrar.playToServer(MemoryDollHotkeyMsg.TYPE, MemoryDollHotkeyMsg.CODEC,
+        registrar.playToServer(DollUseHotkeyMsg.TYPE, DollUseHotkeyMsg.CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> {
-                    if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                    if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                            && !VisionaryChenRewards.onHotkey(serverPlayer)) {
                         MemoryDollTransforms.onHotkey(serverPlayer);
                     }
                 }));

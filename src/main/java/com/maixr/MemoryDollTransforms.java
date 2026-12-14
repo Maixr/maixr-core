@@ -135,7 +135,7 @@ public final class MemoryDollTransforms {
         MaixrNetwork.sendSkinToTrackersAndSelf(player, true);
     }
 
-    /** 佩戴快捷键入口：未佩戴本玩偶（头盔槽 / Curios 头槽）时无效。 */
+    /** 佩戴快捷键入口：未佩戴本玩偶（头盔槽 / Curios doll 槽）时无效。 */
     public static void onHotkey(ServerPlayer player) {
         ItemStack worn = getWornMemoryDoll(player);
         if (!worn.isEmpty()) {
@@ -148,11 +148,9 @@ public final class MemoryDollTransforms {
         if (!head.isEmpty() && head.getItem() == MaixrMod.MEMORY_TOMORROW_DOLL_ITEM.get()) {
             return head;
         }
-        if (MaixrCurios.isLoaded()) {
-            ItemStack curios = MaixrCurios.getHeadStack(player);
-            if (!curios.isEmpty() && curios.getItem() == MaixrMod.MEMORY_TOMORROW_DOLL_ITEM.get()) {
-                return curios;
-            }
+        ItemStack curios = MaixrCurios.getDollStack(player);
+        if (!curios.isEmpty() && curios.getItem() == MaixrMod.MEMORY_TOMORROW_DOLL_ITEM.get()) {
+            return curios;
         }
         return ItemStack.EMPTY;
     }
@@ -213,6 +211,8 @@ public final class MemoryDollTransforms {
             clearFlag(stack, player);
         }
         clearFlag(player.getInventory().offhand.get(0), player);
+        ItemStack curios = MaixrCurios.getDollStack(player);
+        clearFlag(curios, player);
     }
 
     private static void clearFlag(ItemStack stack, ServerPlayer player) {

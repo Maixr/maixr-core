@@ -122,6 +122,16 @@ public class MaixrMod {
     public static final DeferredHolder<Item, Item> MEMORY_TOMORROW_DOLL_ITEM = ITEMS.register("memory_tomorrow_doll",
             () -> new MemoryTomorrowDollItem(MEMORY_TOMORROW_DOLL.get(), new Item.Properties()));
 
+    /** VisionaryChen：支持随机物品奖励，可放置、佩戴并接入 AE2。 */
+    public static final DeferredHolder<Block, Block> VISIONARY_CHEN_DOLL = BLOCKS.register("visionary_chen_doll",
+            () -> new VisionaryChenDollBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5F)
+                    .sound(SoundType.WOOL)
+                    .lightLevel(state -> 8)
+                    .noOcclusion()));
+    public static final DeferredHolder<Item, Item> VISIONARY_CHEN_DOLL_ITEM = ITEMS.register("visionary_chen_doll",
+            () -> new MaixrDollItem(VISIONARY_CHEN_DOLL.get(), new Item.Properties()));
+
     /** 变身语音："我将点燃星海"（单声道 ogg，随距离衰减）。 */
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, MODID);
@@ -137,7 +147,8 @@ public class MaixrMod {
                 || item == SKIN_DOLL_MAX_ITEM.get()
                 || item == MILK_DOLL_ITEM.get()
                 || item == TRUTH_DOLL_ITEM.get()
-                || item == MEMORY_TOMORROW_DOLL_ITEM.get();
+                || item == MEMORY_TOMORROW_DOLL_ITEM.get()
+                || item == VISIONARY_CHEN_DOLL_ITEM.get();
     }
 
     /** 消耗版「创造猪咪」复制配方：1 只创造猪咪 + 1 件任意物品 → 复制为一整组。 */
@@ -156,6 +167,7 @@ public class MaixrMod {
                         output.accept(MILK_DOLL_ITEM.get());
                         output.accept(TRUTH_DOLL_ITEM.get());
                         output.accept(MEMORY_TOMORROW_DOLL_ITEM.get());
+                        output.accept(VISIONARY_CHEN_DOLL_ITEM.get());
                     })
                     .build());
 
@@ -176,6 +188,8 @@ public class MaixrMod {
         MaixrBlockEntities.register(modBus);
         // 致回忆中的明日：变身状态附件（跨重登持久，死亡清除）
         MemoryDollTransforms.register(modBus);
+        // VisionaryChen：玩家持久抽取次数附件
+        VisionaryChenRewards.register(modBus);
         // AE2：两个玩偶方块实体必须显式注册「网络节点宿主」能力，否则线缆连不上
         modBus.addListener(MaixrAe2Integration::registerCapabilities);
         // /maixr list-recipe / list-recipeless —— 从快捷栏+副手生成 KubeJS 配方脚本（点击复制）

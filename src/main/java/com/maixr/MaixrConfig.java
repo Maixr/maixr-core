@@ -1,5 +1,6 @@
 package com.maixr;
 
+import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -12,6 +13,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <ul>
  *   <li>{@code dollSoundEnabled}：玩偶的<b>变身语音</b>（"我将点燃星海"）是否启用 ——
  *       <b>默认 false（禁用）</b>；其它玩偶音效（佩戴音/结束音/图腾音等）不受此配置影响</li>
+ *   <li>{@code visionaryChenModdedDraws}：VisionaryChen 前多少次从模组物品池抽取</li>
  * </ul>
  */
 public final class MaixrConfig {
@@ -22,7 +24,20 @@ public final class MaixrConfig {
             BUILDER.comment("玩偶的变身语音（我将点燃星海）是否启用；其它玩偶音效不受影响")
                     .define("dollSoundEnabled", false);
 
+    /** 首次创建配置时使用的抽取池切换阈值：开发环境便于测试，正式环境快速进入原版池。 */
+    private static final int VISIONARY_CHEN_MODDED_DRAWS_DEFAULT =
+            FMLLoader.isProduction() ? 1 : 1000;
+
+    public static final ModConfigSpec.IntValue VISIONARY_CHEN_MODDED_DRAWS =
+            BUILDER.comment("VisionaryChen 前多少次从模组物品池抽取；达到阈值后使用原版池")
+                    .defineInRange("visionaryChenModdedDraws", VISIONARY_CHEN_MODDED_DRAWS_DEFAULT,
+                            0, Integer.MAX_VALUE);
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** 首次创建配置时的 VisionaryChen 阈值；显式配置值由 COMMON 配置覆盖。 */
+    public static int visionaryChenModdedDraws() {
+        return SPEC.isLoaded() ? VISIONARY_CHEN_MODDED_DRAWS.get() : VISIONARY_CHEN_MODDED_DRAWS_DEFAULT;
+    }
 
     /** 玩偶使用音效是否启用（配置未加载时回退默认 false）。 */
     public static boolean dollSoundEnabled() {
