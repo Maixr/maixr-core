@@ -1,6 +1,6 @@
 # Maixr Core
 
-NeoForge **1.21.1** 整合包《Project Negentropy》的核心模组。
+NeoForge **1.21.1** 整合包《AENX逆熵执行》的核心模组。
 
 - **modid**：`maixr`
 - **版本**：3.0.0
